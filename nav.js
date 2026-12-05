@@ -3,8 +3,42 @@
   if (!app) return;
 
   var st = document.createElement('style');
-  st.textContent = '.hs,.bk{display:none!important}';
+  st.textContent = '.hs,.bk{display:none!important}' +
+    '#app{margin-left:auto;margin-right:auto}';
   document.head.appendChild(st);
+
+  /* Mode desktop di HP/tablet: perbesar isi supaya pas selebar layar */
+  var BASE = 600;
+  var Z = '';
+  function fixedFit() {
+    Array.prototype.forEach.call(document.body.children, function (el) {
+      if (el === app || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName)) return;
+      if (getComputedStyle(el).position === 'fixed') el.style.zoom = Z;
+    });
+  }
+  function fit() {
+    var w = window.innerWidth;
+    var sentuh = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    if (sentuh && w >= 700 && w <= 1400) {
+      Z = (w / BASE).toFixed(3);
+      app.style.maxWidth = BASE + 'px';
+      app.style.zoom = Z;
+    } else {
+      Z = '';
+      app.style.zoom = '';
+      app.style.maxWidth = '';
+    }
+    fixedFit();
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  window.addEventListener('pageshow', fit);
+
+  function keAtas() {
+    window.scrollTo(0, 0);
+    app.scrollTop = 0;
+  }
 
   var PICK = { view: 'pick', cur: null, tab: 'home', det: null, mhs: null };
 
@@ -37,7 +71,7 @@
     armed = null;
     login = false;
     hk = key(snap());
-    window.scrollTo(0, 0);
+    keAtas();
     render();
   });
 
@@ -173,6 +207,7 @@
         }
       });
     });
+    fixedFit();
   }).observe(document.body, { childList: true });
 
   new MutationObserver(function () {
@@ -184,7 +219,7 @@
       if (hanyaTab) history.replaceState(s, '');
       else history.pushState(s, '');
       hk = k;
-      window.scrollTo(0, 0);
+      keAtas();
     }
     bersih();
     addDeleteCard();
