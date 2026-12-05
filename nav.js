@@ -37,6 +37,7 @@
     armed = null;
     login = false;
     hk = key(snap());
+    window.scrollTo(0, 0);
     render();
   });
 
@@ -183,6 +184,7 @@
       if (hanyaTab) history.replaceState(s, '');
       else history.pushState(s, '');
       hk = k;
+      window.scrollTo(0, 0);
     }
     bersih();
     addDeleteCard();
