@@ -1,9 +1,8 @@
-# Simpan sebagai: .github/workflows/anchor.yml
 name: Anchor ledger (OpenTimestamps)
 
 on:
   schedule:
-    - cron: "0 17 * * *"   # 17:00 UTC = 00:00 WIB
+    - cron: "0 17 * * *"
   workflow_dispatch:
 
 permissions:
