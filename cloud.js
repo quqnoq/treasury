@@ -251,7 +251,7 @@ async function openMgr() {
       });
     } catch (e) { rows = "Gagal memuat daftar."; }
     const opts = S.classes.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>").join("");
-    ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:360px;max-height:88vh;overflow:auto"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Akun bendahara</div>' + (rows || '<div style="font-size:13px">Belum ada akun.</div>') + '<hr style="margin:12px 0"><select id="mg-k" style="width:100%;margin-bottom:8px">' + opts + '</select><input id="mg-n" placeholder="Nama bendahara" style="width:100%;margin-bottom:8px"><input id="mg-e" type="email" placeholder="Email" style="width:100%;margin-bottom:8px"><input id="mg-p" type="password" placeholder="Password (min 6)" style="width:100%"><div id="mg-m" style="margin:8px 0;font-size:13px;min-height:16px">' + (note || "") + '</div><div style="display:flex;gap:8px"><button id="mg-x">Tutup</button><button id="mg-ok" style="flex:1">Buat akun</button></div></div>';
+    ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:360px;max-height:88vh;overflow:auto"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Akun bendahara</div>' + (rows || '<div style="font-size:13px">Belum ada akun.</div>') + '<hr style="margin:12px 0"><select id="mg-k" style="width:100%;margin-bottom:8px">' + opts + '</select><input id="mg-n" placeholder="Nama bendahara" style="width:100%;margin-bottom:8px"><input id="mg-e" type="email" placeholder="Email" style="width:100%;margin-bottom:8px"><input id="mg-p" type="password" placeholder="Password" autocomplete="new-password" style="width:100%;margin-bottom:8px"><input id="mg-p2" type="password" placeholder="Ulangi password" autocomplete="new-password" style="width:100%"><div id="mg-m" style="margin:8px 0;font-size:13px;min-height:16px">' + (note || "") + '</div><div style="display:flex;gap:8px"><button id="mg-x">Tutup</button><button id="mg-ok" style="flex:1">Buat akun</button></div></div>';
     g("#mg-x").onclick = () => ov.remove();
     ov.querySelectorAll("[data-u]").forEach(b => {
       b.onclick = async () => {
@@ -261,8 +261,9 @@ async function openMgr() {
       };
     });
     g("#mg-ok").onclick = async () => {
-      const kelas = g("#mg-k").value, nama = g("#mg-n").value.trim(), email = g("#mg-e").value.trim(), pw = g("#mg-p").value;
-      if (!kelas || !nama || !email || pw.length < 6) { g("#mg-m").textContent = "Lengkapi data (password min 6)."; return; }
+      const kelas = g("#mg-k").value, nama = g("#mg-n").value.trim(), email = g("#mg-e").value.trim(), pw = g("#mg-p").value, pw2 = g("#mg-p2").value;
+      if (!kelas || !nama || !email || !pw) { g("#mg-m").textContent = "Lengkapi semua kolom."; return; }
+      if (pw !== pw2) { g("#mg-m").textContent = "Password dan ulangi password tidak sama."; return; }
       g("#mg-m").textContent = "Memproses…";
       try {
         const app2 = getApps().find(a => a.name === "second") || initializeApp(auth.app.options, "second");
@@ -272,7 +273,13 @@ async function openMgr() {
         await signOut(a2);
         draw("Akun dibuat. Kirim email dan password ke bendahara.");
       } catch (e) {
-        g("#mg-m").textContent = "Gagal: " + (e.code || e.message);
+        const M = {
+          "auth/password-does-not-meet-requirements": "Password belum memenuhi aturan proyek. Pakai minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol.",
+          "auth/email-already-in-use": "Email ini sudah terdaftar.",
+          "auth/invalid-email": "Format email salah.",
+          "auth/weak-password": "Password terlalu lemah."
+        };
+        g("#mg-m").textContent = M[e.code] || ("Gagal: " + (e.code || e.message));
       }
     };
   }
