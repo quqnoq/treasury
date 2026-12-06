@@ -1,0 +1,83 @@
+# Simpan sebagai: .github/workflows/anchor.yml
+name: Anchor ledger (OpenTimestamps)
+
+on:
+  schedule:
+    - cron: "0 17 * * *"   # 17:00 UTC = 00:00 WIB
+  workflow_dispatch:        # bisa dijalankan manual dari tab Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anchor
+  cancel-in-progress: false
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenTimestamps client
+        run: pip install opentimestamps-client
+
+      - name: Build manifest (hash terakhir tiap CSV)
+        id: manifest
+        run: |
+          mkdir -p anchors
+          python - << 'PY'
+          import csv, glob, os, datetime, pathlib
+
+          lines = []
+          for path in sorted(glob.glob("data/*.csv")):
+              with open(path, newline="", encoding="utf-8") as f:
+                  rows = list(csv.DictReader(f))
+              if not rows:
+                  continue
+              cols = {c.strip().lower(): c for c in rows[0].keys()}
+              key = cols.get("hash")
+              if not key:
+                  print(f"SKIP {path}: kolom 'hash' tidak ditemukan ({list(cols)})")
+                  continue
+              last = rows[-1][key].strip()
+              lines.append(f"{os.path.basename(path)}:{len(rows)}:{last}")
+
+          if not lines:
+              raise SystemExit("Tidak ada hash ditemukan. Cek nama kolom di data/*.csv")
+
+          manifest = "\n".join(lines) + "\n"
+
+          # lewati jika sama dengan jangkar terakhir (tidak ada transaksi baru)
+          prev = sorted(glob.glob("anchors/*.txt"))
+          if prev and pathlib.Path(prev[-1]).read_text() == manifest:
+              print("Tidak ada perubahan, lewati.")
+              open(os.environ["GITHUB_OUTPUT"], "a").write("changed=false\n")
+          else:
+              today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+              pathlib.Path(f"anchors/{today}.txt").write_text(manifest)
+              open(os.environ["GITHUB_OUTPUT"], "a").write(f"changed=true\ndate={today}\n")
+          PY
+
+      - name: Stamp
+        if: steps.manifest.outputs.changed == 'true'
+        run: ots stamp anchors/${{ steps.manifest.outputs.date }}.txt
+
+      - name: Upgrade stempel lama (ambil konfirmasi Bitcoin)
+        run: |
+          for f in anchors/*.ots; do
+            [ -e "$f" ] && (ots upgrade "$f" || true)
+          done
+          rm -f anchors/*.bak
+
+      - name: Commit
+        run: |
+          git config user.name "anchor-bot"
+          git config user.email "anchor-bot@users.noreply.github.com"
+          git add anchors
+          git diff --cached --quiet && echo "Tidak ada perubahan" || \
+            git commit -m "Anchor ledger $(date -u +%F)" && git push
