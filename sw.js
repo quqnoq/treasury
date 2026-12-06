@@ -1,4 +1,4 @@
-const CACHE = 'treasury-v11';
+const CACHE = 'treasury-v12';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -28,4 +28,6 @@ self.addEventListener('fetch', e => {
         }
         return res;
       })
-      .catch(()
+      .catch(() => caches.match(req).then(r => r || caches.match('./index.html') || caches.match('./')))
+  );
+});
