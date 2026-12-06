@@ -47,6 +47,7 @@ function post(){
 }
 const sty=document.createElement('style');
 sty.textContent='.brand{cursor:pointer}'
++'.cloudbtn{display:none!important}'
 +'#app .hd{padding-top:72px!important}'
 +'#app .top{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px 18px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.1)}'
 +'.tg{display:flex;align-items:center;gap:8px}'
@@ -94,8 +95,9 @@ function bar(){
 }
 function menu(){
   const old=document.getElementById('hm');if(old){old.remove();return}
-  const cb=document.querySelector('.cloudbtn'),th=S.theme||'auto',o=document.createElement('div');o.id='hm';
-  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">Beranda</button>'+(S.cur?'<button data-m="cls">Ganti kelas</button>':'')+'<div class="hml">Tema</div><div class="hmt">'+[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+esc(cb.textContent)+'</button>':'')+'</div>';
+  const cbs=document.querySelectorAll('.cloudbtn'),cb=cbs[0],mg=cbs[1],th=S.theme||'auto',o=document.createElement('div');o.id='hm';
+  const lg=!!window.cloudRole,stt=/^(Tersimpan|Gagal)/.test(window.cloudStatus||'')?window.cloudStatus:'';
+  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">Beranda</button>'+(S.cur?'<button data-m="cls">Ganti kelas</button>':'')+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">Akun bendahara</button>':'')+'<div class="hml">Tema</div><div class="hmt">'+[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?'Keluar':'Masuk')+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
   document.body.appendChild(o);
   o.addEventListener('click',e=>{
     const b=e.target.closest('[data-m]');
@@ -104,6 +106,7 @@ function menu(){
     if(m==='home'){const x=document.querySelector('#app .brand');if(x)x.click()}
     else if(m==='cls'){const x=document.querySelector('#app [data-act="home"]');if(x)x.click()}
     else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();render()}
+    else if(m==='mgr'&&mg)mg.click();
     else if(m==='cloud'&&cb)cb.click();
   });
 }
