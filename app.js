@@ -1,8 +1,8 @@
 const K='kaskelas.v2';let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.classes))S={classes:[],cur:null};S.cur=null;if(!S.classes.length&&!S.seeded){S.seeded=1;S.classes.push({id:'si1',name:'Sistem Informasi',tarif:5000,pen:'',start:'2026-09',members:[],tx:[]})}
-let view='pick',admin=false,login=false,tab='home',det=null,armed=null,sel=null,msg='',mhs=null,q='',per=1,win=0,DL=null;
-const applyTheme=()=>{if(S.theme==='dark'||S.theme==='light')document.documentElement.dataset.theme=S.theme;else delete document.documentElement.dataset.theme};applyTheme();
+let view='pick',admin=false,login=false,tab='home',det=null,armed=null,sel=null,msg='',mhs=null,q='',per=1,win=0,DL=null,zoom='all';
+const applyTheme=()=>{const t=S.theme||'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};applyTheme();
 try{window.claude&&claude.use&&claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){msg='Penyimpanan penuh atau diblokir.'}};
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -35,8 +35,27 @@ async function qrisHtml(c){
   return `<img class="q" src="${esc(c.qris)}" alt="QRIS kelas"><div class="mu" style="text-align:center">Penerima resmi ${esc(c.name)}:<br><b style="color:var(--ink);font-size:16px">${esc(c.pen||'-')}</b><br>Cocokkan nama penerima saat scan. Hash terverifikasi ✓</div>`}
 const pill=m=>m.w?`<span class="pill ok">${m.w} minggu</span>`:'<span class="pill bad">Belum bayar</span>';
 function dots(c,m){let h='';for(let g=0;g<4;g++){const mi=win*4+g;h+=`<div class="mg"><i>${mn(c,mi).split(' ')[0].slice(0,3)}</i><div>`;for(let k=1;k<=4;k++)h+=`<b class="${mi*4+k<=m.w?'f':''}"></b>`;h+='</div></div>'}return `<div class="dots">${h}</div>`}
-const trow=(x,i)=>`<button class="tr" data-act="txdet" data-id="${x.id}"><span class="bk">#${i+1}</span><span class="grow"><div class="nm">${esc(x.note)}</div><div class="hs">${sh(x.h)}</div></span><span class="r"><div class="${x.t==='in'?'in':'out'}">${x.t==='in'?'+':'−'}${rp(x.n)}</div><div class="mu sm">${tgl(x.d)}</div></span></button>`;
-function chart(c){let b=0;const pts=c.tx.map(x=>b+=x.t==='in'?x.n:-x.n);if(pts.length<2)return '<div class="empty">Grafik muncul setelah 2 transaksi.</div>';const mx=Math.max(...pts,0),mi=Math.min(...pts,0),r=(mx-mi)||1;const d=pts.map((v,i)=>(i?'L':'M')+(i/(pts.length-1)*300).toFixed(1)+' '+(86-(v-mi)/r*76).toFixed(1)).join('');return `<svg viewBox="0 0 300 90" preserveAspectRatio="none" style="width:100%;height:110px"><path d="${d}L300 90L0 90Z" fill="var(--ac)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>`}
+const trow=(x,i,l)=>`<button class="tr" data-act="txdet" data-id="${x.id}"><span class="bk">#${i+1}</span><span class="grow"><div class="nm">${esc(l!==undefined?l:x.note)}</div><div class="hs">${sh(x.h)}</div></span><span class="r"><div class="${x.t==='in'?'in':'out'}">${x.t==='in'?'+':'−'}${rp(x.n)}</div><div class="mu sm">${tgl(x.d)}</div></span></button>`;
+const ZM=[['all','Semua'],['y','Tahun'],['m','Bulan'],['w','Minggu'],['d','Hari']],ZD={y:365,m:30,w:7,d:1};
+const cp=n=>{const a=Math.abs(n),f=v=>(Math.round(v*10)/10).toString().replace('.',',');return 'Rp'+(n<0?'-':'')+(a>=1e9?f(a/1e9)+'M':a>=1e6?f(a/1e6)+'jt':a>=1e3?f(a/1e3)+'rb':Math.round(a))};
+function chart(c){
+  const L=c.tx.map(x=>[new Date(x.d).getTime(),x.t==='in'?x.n:-x.n]).sort((a,b)=>a[0]-b[0]);
+  if(!L.length)return '<div class="empty">Grafik muncul setelah ada transaksi.</div>';
+  const DAY=864e5,t1=Math.max(Date.now(),L[L.length-1][0]),t0=zoom==='all'?L[0][0]:t1-ZD[zoom]*DAY;
+  let b=0,s0=0;const P=[];
+  L.forEach(z=>{b+=z[1];if(zoom!=='all'&&z[0]<t0)s0=b;else P.push([z[0],b])});
+  if(zoom!=='all'){P.unshift([t0,s0]);P.push([t1,b])}
+  else if(P.length===1)P.unshift([P[0][0]-DAY,0]);
+  const ta=P[0][0],tb=P[P.length-1][0],span=(tb-ta)||1,X0=52,X1=316,Y0=28,Y1=108;
+  const vs=P.map(p=>p[1]),mi=Math.min(0,...vs);let mx=Math.max(...vs);if(mx<=mi)mx=mi+1000;
+  const xs=t=>X0+(t-ta)/span*(X1-X0),ys=v=>Y1-(v-mi)/(mx-mi)*(Y1-Y0);
+  const d=P.map((p,i)=>(i?'L':'M')+xs(p[0]).toFixed(1)+' '+ys(p[1]).toFixed(1)).join('');
+  const lp=P[P.length-1],lx=xs(lp[0]),ly=ys(lp[1]);
+  const fd=t=>zoom==='d'?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('id-ID',span>300*DAY?{day:'numeric',month:'short',year:'2-digit'}:{day:'numeric',month:'short'});
+  const tx=(x,y,a,t)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" fill="currentColor" fill-opacity=".6">${esc(t)}</text>`;
+  const gl=y=>`<line x1="${X0}" y1="${y}" x2="${X1+4}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/>`;
+  const zr='<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:2px">'+ZM.map(z=>`<button data-act="zoom" data-id="${z[0]}" style="font-size:11px;line-height:1.4;padding:3px 9px;min-width:0;width:auto;height:auto;margin:0;border:0;box-shadow:none;border-radius:999px;background:${zoom===z[0]?'var(--ac)':'rgba(128,128,128,.18)'};color:${zoom===z[0]?'#fff':'inherit'}">${z[1]}</button>`).join('')+'</div>';
+  return `<svg viewBox="0 0 340 140" style="width:100%;display:block" role="img" aria-label="Grafik saldo">${gl(Y0)}${gl((Y0+Y1)/2)}${gl(Y1)}${tx(46,Y0+4,'end',cp(mx))}${tx(46,(Y0+Y1)/2+4,'end',cp((mx+mi)/2))}${tx(46,Y1+4,'end',cp(mi))}<path d="${d}L${lx.toFixed(1)} ${Y1}L${X0} ${Y1}Z" fill="var(--ac)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4.5" fill="var(--ac)"/><text x="${Math.min(lx,X1+4).toFixed(1)}" y="${Math.max(12,ly-10).toFixed(1)}" text-anchor="end" font-size="12" font-weight="600" fill="currentColor">${esc(cp(lp[1]))}</text>${tx(X0,128,'start',fd(ta))}${tx((X0+X1)/2,128,'middle',fd((ta+tb)/2))}${tx(X1+4,128,'end',fd(tb))}</svg>${zr}`}
 const LOGO='<svg viewBox="0 0 26 26"><rect x="2" y="3" width="10" height="9" rx="2.5" fill="#2970ff"/><rect x="14" y="3" width="10" height="9" rx="2.5" fill="#2ed8a3"/><rect x="2" y="14" width="10" height="9" rx="2.5" fill="#2ed8a3"/><rect x="14" y="14" width="10" height="9" rx="2.5" fill="#2970ff"/></svg>';
 const IC={home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',bayar:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2"/><circle cx="16" cy="14" r="1"/>',blok:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>',rekap:'<path d="M5 20V10M12 20V4M19 20v-7"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1c.6.5 1.3.9 2 1.2L10 21h4l.5-2.6c.7-.3 1.4-.7 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>'};
 const TABS=[['home','Beranda'],['bayar','Bayar'],['blok','Blok'],['rekap','Rekap'],['set','Setelan']];
@@ -62,7 +81,7 @@ async function render(){
     h+='</div>';
   }else{
     const inn=sum(c,'in'),out=sum(c,'out');
-    h=`<div class="hd"><div class="top"><div class="brand">${LOGO}<div><div style="line-height:1.1">Treasury</div><div class="sub" style="font-weight:400">${esc(c.name)} · ${rp(c.tarif)}/minggu</div></div></div><button class="hb" data-act="home">Ganti kelas</button></div>${tab==='home'&&!det?'<input id="srch" class="srch" placeholder="Cari nama, NIM, keterangan, atau hash blok">':''}</div><div class="pad">`;
+    h=`<div class="hd"><div class="top"><div class="brand">${LOGO}<div><div style="line-height:1.1">Treasury</div><div class="sub" style="font-weight:400">${esc(c.name)} · ${rp(c.tarif)}/minggu</div></div></div><button class="hb" data-act="home">Ganti kelas</button></div>${tab==='home'&&!det?'<input id="srch" class="srch" placeholder="Cari ID atau keterangan">':''}</div><div class="pad">`;
     if(det&&det.k==='tx'){
       const i=c.tx.findIndex(x=>x.id===det.id),x=c.tx[i];
       if(!x){det=null}else{const m=c.members.find(z=>z.id===x.m);
@@ -106,7 +125,7 @@ async function render(){
         h+=`<div class="card"><div class="nm">Mahasiswa (${c.members.length})</div><div class="mu" style="margin:6px 0">Tempel daftar, satu per baris: Nama atau Nama, NIM</div><textarea id="bm" rows="4" placeholder="Budi Santoso, 2301001&#10;Siti Aisyah, 2301002"></textarea><button class="full" data-act="bulk" style="margin:6px 0 8px">Tambah mahasiswa</button>`+c.members.map(m=>`<div class="tr" style="cursor:default"><span class="av">${ini(m.name)}</span><span class="grow"><div class="nm">${esc(m.name)}</div><div class="mu">${esc(m.nim||'')}</div></span><button class="d" data-act="delm" data-id="${m.id}">${armed===m.id?'Yakin?':'Hapus'}</button></div>`).join('')+`</div>
         <div class="card"><div class="nm">Pengaturan kelas</div><div class="mu" style="margin-top:8px">Iuran per minggu</div><input id="st" type="number" value="${c.tarif}"><div class="mu">Nama penerima QRIS resmi</div><input id="sp" value="${esc(c.pen||'')}"><div class="mu">Bulan mulai</div><input id="ss" type="month" value="${esc(c.start||'2026-09')}"><button class="full" data-act="setsave" style="margin-top:6px">Simpan pengaturan</button></div>
         <div class="card"><div class="nm">QRIS kelas</div><div class="mu">Unggah gambar QRIS bendahara kelas ini (maks 1 MB). Disimpan dengan hash SHA-256.</div><input id="qf" type="file" accept="image/*">${await qrisHtml(c)}</div>
-        <div class="card"><div class="nm">Tema</div><div class="seg">${[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>`<button class="${(S.theme||'auto')===t[0]?'':'g'}" data-act="theme" data-id="${t[0]}">${t[1]}</button>`).join('')}</div></div>
+        <div class="card"><div class="nm">Tema</div><div class="seg">${[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>`<button class="${(S.theme||'light')===t[0]?'':'g'}" data-act="theme" data-id="${t[0]}">${t[1]}</button>`).join('')}</div></div>
         <div class="card"><div class="nm">Keamanan dan backup</div><div class="row" style="margin-top:8px"><button class="g" data-act="verify" style="flex:1">Periksa rantai blok</button><button class="g" data-act="backup" style="flex:1">Unduh backup</button></div></div>`;
       }
     }
@@ -124,9 +143,10 @@ async function render(){
 }
 function file(f,cb,url){if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);url?r.readAsDataURL(f):r.readAsText(f)}
 function list(){const k=S.classes.find(x=>x.id===mhs.c),s=q.toLowerCase().trim();if(s.length<2){$('sl').innerHTML='<div class="empty">Ketik minimal 2 huruf nama atau NIM.</div>';return}$('sl').innerHTML=k.members.filter(m=>(m.name+' '+(m.nim||'')).toLowerCase().includes(s)).map(m=>`<div class="tr" style="cursor:default"><span class="av">${ini(m.name)}</span><span class="grow"><div class="nm">${esc(m.name)}</div><div class="mu">${esc(m.nim||'')}</div></span><button data-act="mhspick" data-id="${m.id}">Pilih</button></div>`).join('')||'<div class="empty">Nama tidak ditemukan.</div>'}
+const pubL=(c,x)=>{const m=x.t==='in'&&x.m?c.members.find(z=>z.id===x.m):null;return m?'Iuran '+(m.pid||'mahasiswa')+(x.w?' ('+x.w+' mgg)':''):String(x.note||'')};
 function search(s){const c=cls(),t=s.toLowerCase().trim(),o=$('sr');if(!o)return;if(!t){o.innerHTML='';return}
-  const ms=c.members.filter(m=>(m.name+' '+(m.nim||'')).toLowerCase().includes(t)).slice(0,6),ts=c.tx.map((x,i)=>[x,i]).filter(z=>(z[0].note+' '+(z[0].h||'')).toLowerCase().includes(t)).slice(0,6);
-  o.innerHTML=`<div class="card"><b>Hasil pencarian</b>`+ms.map(m=>`<div class="tr"><button class="lk" data-act="memdet" data-id="${m.id}"><span class="av">${ini(m.name)}</span><span class="grow"><div class="nm">${esc(m.name)}</div><div class="mu">${esc(m.nim||'')}</div></span></button>${pill(m)}</div>`).join('')+ts.map(z=>trow(z[0],z[1])).join('')+((ms.length+ts.length)?'':'<div class="empty">Tidak ada hasil.</div>')+'</div>'}
+  const ts=c.tx.map((x,i)=>[x,i]).filter(z=>{const m=z[0].m&&c.members.find(k=>k.id===z[0].m);return (pubL(c,z[0])+' '+((m&&m.pid)||'')+' '+(z[0].h||'')).toLowerCase().includes(t)}).slice(0,8);
+  o.innerHTML=`<div class="card"><b>Hasil pencarian</b>`+ts.map(z=>trow(z[0],z[1],pubL(c,z[0]))).join('')+(ts.length?'':'<div class="empty">Tidak ada hasil.</div>')+'</div>'}
 function csvData(c){
   const req=per*4,e=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const L=[['Kelas','Periode s/d','Nama','NIM','Status','Total setoran (Rp)','Minggu terbayar','Bulan lunas','Tunggakan (Rp)','Riwayat bayar'].map(e).join(',')];
@@ -163,6 +183,7 @@ $('app').addEventListener('click',async e=>{
   else if(act==='memdet'){det={k:'mem',id}}
   else if(act==='back'){det=null;armed=null}
   else if(act==='win'){win=Math.max(0,Math.min(2,win+(+id)))}
+  else if(act==='zoom'){zoom=id}
   else if(act==='sel'){sel=id}
   else if(act==='cancel'){sel=null}
   else if(act==='theme'){S.theme=id;applyTheme()}
