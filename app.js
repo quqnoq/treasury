@@ -60,9 +60,49 @@ const LOGO='<svg viewBox="0 0 26 26"><rect x="2" y="3" width="10" height="9" rx=
 const IC={home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',bayar:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2"/><circle cx="16" cy="14" r="1"/>',blok:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>',rekap:'<path d="M5 20V10M12 20V4M19 20v-7"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1c.6.5 1.3.9 2 1.2L10 21h4l.5-2.6c.7-.3 1.4-.7 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>'};
 const TABS=[['home','Beranda'],['bayar','Bayar'],['blok','Blok'],['rekap','Rekap'],['set','Setelan']];
 
+/* ===== Layar publik: Detail transaksi (pemasukan) dan Catatan (pengeluaran) ===== */
+const allB=()=>{const a=[];S.classes.forEach(k=>k.tx.forEach(x=>a.push([k,x])));a.sort((p,q)=>new Date(p[1].d)-new Date(q[1].d));return a.map((z,i)=>({k:z[0],x:z[1],n:i+1}))};
+const wkt=(d,jam)=>{const t=new Date(d),a=t.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});return jam?a+', '+t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):a};
+const sh4=h=>h?h.slice(0,4)+'…'+h.slice(-4):'-';
+async function merkle(hs){let L=hs.filter(Boolean);if(!L.length)return '';while(L.length>1){const N=[];for(let i=0;i<L.length;i+=2)N.push(await sha(L[i]+(L[i+1]||L[i])));L=N}return L[0]}
+function buktiNota(p){
+  if(!p)return '<span class="mu">Belum ada</span>';
+  p=String(p);
+  if(/^https?:\/\//i.test(p)){const nm=decodeURIComponent(p.split('?')[0].split('/').pop()||p);return `<a href="${esc(p)}" target="_blank" rel="noopener">${esc(nm)}</a>`}
+  return esc(p)}
+async function pubHtml(){
+  const hd='<div class="hd slim"><div class="top"><div class="brand">'+LOGO+'Treasury</div></div></div>';
+  const B=allB(),i=det&&det.k==='ptx'?B.findIndex(b=>b.k.id===det.c&&b.x.id===det.id):-1;
+  if(i<0)return hd+'<div class="pad pubv"><div class="pvt"><button class="bk2" data-act="back">← Kembali</button></div><div class="card"><div class="empty">Transaksi tidak ditemukan.</div></div></div>';
+  const b=B[i],k=b.k,x=b.x,pv=B[i-1],nx=B[i+1];
+  if(x.t==='out'){
+    return hd+`<div class="pad pubv"><div class="pvt"><button class="bk2" data-act="back">← Kembali</button></div>
+    <div class="card"><div class="nm tt">Catatan #${b.n}</div><div class="nbox">${esc(x.note||'Pengeluaran')}</div>
+    <div class="kv"><span>Jumlah</span><span class="out">−${rp(x.n)}</span></div>
+    <div class="kv"><span>Kelas</span><span>${esc(k.name)}</span></div>
+    <div class="kv"><span>Waktu</span><span>${wkt(x.d)}</span></div>
+    <div class="kv"><span>Bukti nota</span><span>${buktiNota(x.proof)}</span></div></div></div>`}
+  const ci=k.tx.indexOf(x),vi=await verify(k),ok=vi<0||vi>ci,root=await merkle(k.tx.map(t=>t.h));
+  const mb=k.members.find(m=>m.id===x.m),pid=(mb&&mb.pid)||String(x.id).slice(0,8).toUpperCase();
+  const go=(z,t)=>z?`<button class="g" data-act="pubgo" data-k="${esc(z.k.id)}" data-id="${esc(z.x.id)}">${t}</button>`:`<button class="g" disabled>${t}</button>`;
+  return hd+`<div class="pad pubv"><div class="pvt"><button class="bk2" data-act="back">← Kembali</button><span class="pill ${ok?'ok':'bad'}">${ok?'Hash valid':'Hash tidak cocok'}</span></div>
+  <div class="card"><div class="nm tt">Transaksi #${b.n}</div>
+  <div class="kv"><span>Jenis</span><span class="in">Pemasukan</span></div>
+  <div class="kv"><span>Jumlah</span><span>${rp(x.n)}</span></div>
+  <div class="kv"><span>Kelas</span><span>${esc(k.name)}</span></div>
+  <div class="kv"><span>ID</span><span>${esc(pid)}</span></div>
+  <div class="kv"><span>Waktu</span><span>${wkt(x.d,1)}</span></div>
+  <div class="kv stk"><span>Hash</span><span class="hx">${esc(x.h||'-')}</span></div>
+  <div class="kv stk"><span>Hash sebelumnya</span><span class="hx">${esc(x.p||'-')}</span></div>
+  <div class="pn">${go(pv,'← #'+(b.n-1))}${go(nx,'#'+(b.n+1)+' →')}</div></div>
+  <div class="card"><div class="nm tt">Bukti keaslian</div>
+  <div class="kv"><span>Merkle root</span><span class="hx">${sh4(root)}</span></div>
+  <div class="kv"><span>Cakupan</span><span>${k.tx.length} transaksi kelas ini</span></div></div></div>`}
+
 async function render(){
   const a=$('app'),c=cls();let h='';
-  if(view==='pick'||!c&&view!=='mhs'){
+  if(view==='pub'){h=await pubHtml()}
+  else if(view==='pick'||!c&&view!=='mhs'){
     const tot=S.classes.reduce((a,k)=>a+sum(k,'in')-sum(k,'out'),0),nm=S.classes.reduce((a,k)=>a+k.members.length,0),nb=S.classes.reduce((a,k)=>a+k.tx.length,0);
     let T='';for(let i=0;i<8;i++){const k=S.classes[i];
       if(k)T+=`<button class="tile" data-act="${admin?'open':'mhsclass'}" data-id="${k.id}"><span class="av">${ini(k.name)}</span><div class="nm">${esc(k.name)}</div><div class="mu sm">${k.members.length} mhs</div><div class="tv">${rpS(sum(k,'in')-sum(k,'out'))}</div></button>`;
@@ -179,6 +219,7 @@ $('app').addEventListener('click',async e=>{
   else if(act==='mhspay'){mhs.pay=true}
   else if(act==='mhsback'){mhs={c:mhs.c};q=''}
   else if(act==='tab'){tab=id;armed=null;sel=null;det=null}
+  else if(act==='ptx'||act==='pubgo'){view='pub';S.cur=null;mhs=null;sel=null;armed=null;det={k:'ptx',c:b.dataset.k,id}}
   else if(act==='txdet'){det={k:'tx',id};armed=null}
   else if(act==='memdet'){det={k:'mem',id}}
   else if(act==='back'){det=null;armed=null}

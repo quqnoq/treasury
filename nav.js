@@ -176,7 +176,8 @@
 
     app.querySelectorAll('.kv').forEach(function (r) {
       var l = r.firstElementChild;
-      if (l && /^Hash/.test(l.textContent)) r.remove();
+      /* layar detail publik (.pubv) memang menampilkan hash, jangan dibuang */
+      if (l && /^Hash/.test(l.textContent) && !r.closest('.pubv')) r.remove();
     });
 
     app.querySelectorAll('b').forEach(function (b) {

@@ -5,8 +5,33 @@ const kn=k=>String(k).replace(/ S$/,' Siang').replace(/ M$/,' Malam');
 const isB=()=>window.cloudRole==='bendahara';
 const kb=k=>k.ro?(k.sumSaldo||0):sum(k,'in')-sum(k,'out');
 const km=k=>k.ro?(k.sumN||0):k.members.length;
-let nav={p:null,s:null},more=false;
+let nav={p:null,s:null},htab='trx',hper=10,hpage=0;
 let sopen=false,sq='';
+/* ===== Tabel riwayat (Beranda) ===== */
+const num=n=>new Intl.NumberFormat('id-ID').format(n);
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>{const t=new Date(d);return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate())};
+const umur=d=>{const m=Math.max(0,(Date.now()-new Date(d))/6e4);if(m<1)return 'baru';if(m<60)return Math.floor(m)+'m';const j=m/60;if(j<24)return Math.floor(j)+'j';const h=j/24;if(h<30)return Math.floor(h)+'h';if(h<365)return Math.floor(h/30)+'bln';return Math.floor(h/365)+'th'};
+const wkKey=d=>{const t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()-(t.getDay()+6)%7);return iso(t)};
+const HT=[['trx','Transaksi'],['day','Hari'],['week','Minggu'],['mon','Bulan']];
+const HK={day:iso,week:wkKey,mon:d=>iso(d).slice(0,7)};
+const HL={trx:'Tanggal',day:'Tanggal',week:'Mulai',mon:'Bulan'};
+function grup(R,kf){const m={};R.forEach(b=>{const k=kf(b.x.d),g=m[k]||(m[k]={k,n:0,net:0,ks:{},last:0});g.n++;g.net+=b.x.t==='out'?-b.x.n:b.x.n;g.ks[b.k.name]=1;const t=new Date(b.x.d).getTime();if(t>g.last)g.last=t});return Object.keys(m).map(k=>m[k]).sort((a,b)=>a.k<b.k?1:-1)}
+const sgn=(n,o)=>`<td class="r ${o?'out':'in'}">${o?'−':'+'}${num(n)}</td>`;
+function riwayat(R){
+  const A=htab==='trx'?R:grup(R,HK[htab]),tot=A.length,pages=Math.max(1,Math.ceil(tot/hper));
+  hpage=Math.max(0,Math.min(hpage,pages-1));
+  const a=hpage*hper,pg=A.slice(a,a+hper);
+  const rows=pg.map(z=>{
+    if(htab!=='trx'){const kl=Object.keys(z.ks);return `<tr><td class="tl">${esc(z.k)}</td><td>${z.n} trx</td><td>${kl.length===1?esc(kl[0]):kl.length+' kelas'}</td>${sgn(Math.abs(z.net),z.net<0)}<td class="r mu">${umur(z.last)}</td></tr>`}
+    const k=z.k,x=z.x,o=x.t==='out',mb=k.members.find(m=>m.id===x.m),idc=o?'<span class="ct">Catatan</span>':esc((mb&&mb.pid)||String(x.id).slice(0,8).toUpperCase());
+    return `<tr class="ptr" data-act="ptx" data-k="${esc(k.id)}" data-id="${esc(x.id)}"><td class="tl">${iso(x.d)}</td><td>${idc}</td><td>${esc(k.name)}</td>${sgn(x.n,o)}<td class="r mu">${umur(x.d)}</td></tr>`}).join('');
+  const tabs='<div class="htabs">'+HT.map(t=>`<button class="${htab===t[0]?'on':''}" data-act="htab" data-id="${t[0]}">${t[1]}</button>`).join('')+'</div>';
+  const bar=`<div class="hbar"><span>${tot?(a+1)+' – '+(a+pg.length):0} dari ${tot} baris</span><select id="hpp" aria-label="Baris per halaman">${[10,25,50].map(n=>`<option value="${n}" ${hper===n?'selected':''}>${n} per halaman</option>`).join('')}</select></div>`;
+  const tb=tot?`<div class="card htc"><div class="hsc"><table class="ht"><thead><tr><th>${HL[htab]}</th><th>${htab==='trx'?'ID':'Trx'}</th><th>Kelas</th><th class="r">${htab==='trx'?'Jumlah':'Bersih'}</th><th class="r">Umur</th></tr></thead><tbody>${rows}</tbody></table></div></div>`:'<div class="card"><div class="empty">Belum ada transaksi.</div></div>';
+  const pb=(v,t)=>`<button class="pgb" data-act="hpg" data-id="${v}">${t}</button>`;
+  const nv=pages>1?`<div class="pg"><span>${hpage>0?pb('new','Terbaru')+pb('prev','Lebih baru'):''}</span><span>${hpage<pages-1?pb('next','Lebih lama')+pb('old','Terlama'):''}</span></div>`:'';
+  return tabs+bar+tb+nv}
 /* Tema awal: terang. Pilihan Otomatis/Terang/Gelap tetap sama. */
 if(!S.theme){S.theme='light';try{applyTheme()}catch(e){}}
 function mig(){S.classes.forEach(k=>{if(k.p)return;const m=/^(\S+) SEM(\d+) (.+)$/.exec(k.name||'');if(m){k.p=m[1];k.sem=+m[2];k.kl=m[3]}else{k.p=k.name;k.sem=1;k.kl='A1 S';k.name=kode(k.p,1,'A1 S')}})}
@@ -60,15 +85,15 @@ function post(){
   t.innerHTML=T;
   h2.innerHTML=(nav.p?'<button class="g" data-act="navup" style="margin-right:8px">‹</button>':'')+title;
   if(hint)hint.textContent=tip;
-  const fl=document.querySelector('#app .flow span');if(fl)fl.innerHTML='Prodi <b>'+P.length+'/8</b> · Kelas <b>'+S.classes.length+'</b>';
+  t.className='tiles'+(nav.p?'':' lvl-p');
+  const fl=document.querySelector('#app .flow span');
+  if(fl){fl.innerHTML='Prodi <b>'+P.length+'/8</b> · Kelas <b>'+S.classes.length+'</b> · Mahasiswa <b>'+mem(S.classes)+'</b>';
+    Array.from(fl.parentNode.children).forEach(s=>{if(s!==fl)s.remove()})}
   const all=[];S.classes.forEach(k=>k.tx.forEach(x=>all.push(x)));
   all.sort((a,b)=>new Date(a.d)-new Date(b.d));
-  const R=[];ks.forEach(k=>k.tx.forEach(x=>R.push([k,x])));
-  R.sort((a,b)=>new Date(b[1].d)-new Date(a[1].d));
-  const lim=more?R.length:30;
-  const rows=R.slice(0,lim).map(z=>{const k=z[0],x=z[1],o=x.t==='out',mb=k.members.find(m=>m.id===x.m),lb=o||admin?x.note:'Iuran '+(mb&&mb.pid?mb.pid:'mahasiswa')+(x.w?' ('+x.w+' mgg)':'');return `<div class="tr" style="cursor:default"><span class="grow"><div class="nm">${esc(lb)}</div><div class="mu sm">${esc(k.name)}</div></span><span class="r"><div class="${o?'out':'in'}">${o?'−':'+'}${rp(x.n)}</div><div class="mu sm">${tgl(x.d)}</div></span></div>`}).join('')+(R.length>lim?'<button class="g full" data-act="more" style="margin-top:8px">Tampilkan semua ('+R.length+')</button>':'');
+  const R=blocks().filter(b=>ks.includes(b.k)).reverse();
   const sec=document.createElement('div');
-  sec.innerHTML=`<h2>Total dana semua jurusan</h2><div class="card">${chart({tx:all})}</div><h2>Riwayat transaksi</h2><div class="card" id="alur">${rows||'<div class="empty">Belum ada transaksi.</div>'}</div>`;
+  sec.innerHTML=`<h2 style="margin-bottom:2px">Riwayat transaksi</h2><div class="mu sm" style="margin:0 2px 8px">Ketuk transaksi untuk memeriksa hash.</div><div id="alur">${riwayat(R)}</div><h2>Total dana semua jurusan</h2><div class="card">${chart({tx:all})}</div>`;
   const ref=hint||t;Array.from(sec.childNodes).reverse().forEach(n=>ref.after(n));
   if(admin){
     const o=$('cn');if(o){const cd=o.closest('.card'),hh=cd.previousElementSibling;cd.remove();if(hh&&hh.tagName==='H2')hh.remove()}
@@ -114,16 +139,17 @@ sty.textContent='.brand{cursor:pointer}'
 document.head.appendChild(sty);
 document.getElementById('app').addEventListener('click',e=>{
   if(!e.target.closest('.brand'))return;
-  nav={p:null,s:null};more=false;
+  nav={p:null,s:null};hpage=0;htab='trx';
   S.cur=null;view='pick';mhs=null;det=null;sel=null;tab='home';login=false;
   render();
 });
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='navp'){nav={p:b.dataset.id,s:null};more=false}
-  else if(a==='navs'){nav.s=+b.dataset.id;more=false}
-  else if(a==='navup'){if(nav.s)nav.s=null;else nav.p=null;more=false}
-  else if(a==='more')more=true;
+  if(a==='navp'){nav={p:b.dataset.id,s:null};hpage=0}
+  else if(a==='navs'){nav.s=+b.dataset.id;hpage=0}
+  else if(a==='navup'){if(nav.s)nav.s=null;else nav.p=null;hpage=0}
+  else if(a==='htab'){e.stopPropagation();htab=b.dataset.id;hpage=0;redo();return}
+  else if(a==='hpg'){e.stopPropagation();const v=b.dataset.id;hpage=v==='new'?0:v==='prev'?hpage-1:v==='next'?hpage+1:1e9;redo();return}
   else if(a==='newclass'){
     e.stopPropagation();if(!admin||isB())return;
     let p=val('cn');const s=parseInt(val('cm'))||0,k=val('ck')||'A1 S',i=parseInt(val('ci'))||0;
@@ -135,8 +161,19 @@ document.getElementById('app').addEventListener('click',e=>{
     S.classes.push(c);S.cur=c.id;nav={p,s};view='main';tab='home';det=null;save();render();
   }
 },true);
+function redo(){const y=window.scrollY;Promise.resolve(render()).then(()=>window.scrollTo(0,y))}
+document.getElementById('app').addEventListener('change',e=>{
+  if(e.target.id==='hpp'){hper=+e.target.value||10;hpage=0;redo()}
+});
+/* Hasil pencarian: buka layar detail transaksi / catatan */
+window.addEventListener('treasury:openblock',e=>{
+  const d=e.detail||{};if(!d.kelas||!d.tx)return;
+  closesr();S.cur=null;view='pub';mhs=null;sel=null;armed=null;det={k:'ptx',c:d.kelas,id:d.tx};render();
+});
 function bar(){
-  const top=document.querySelector('#app .top');if(!top||top.querySelector('.hamb'))return;
+  const top=document.querySelector('#app .top');if(!top)return;
+  const br=top.querySelector('.brand');if(br&&!br.querySelector('svg'))br.insertAdjacentHTML('afterbegin',LOGO);
+  if(top.querySelector('.hamb'))return;
   const hd=top.closest('.hd'),g=document.createElement('div');g.className='tg';
   [...top.children].filter(n=>!n.classList.contains('brand')).forEach(n=>g.appendChild(n));
   const sb=document.createElement('button');sb.className='srbtn';sb.setAttribute('aria-label','Cari');
