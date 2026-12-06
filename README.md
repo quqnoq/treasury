@@ -2,7 +2,7 @@
 
 An open and transparent class treasury. Every income, expense, and balance is public, without exposing student identities.
 
-Site: https://quqnoq.github.io/treasury
+Site: https://www.kastreasury.my.id
 
 ## Features
 
@@ -63,6 +63,7 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 | `cloud.js` | Firebase login, per-class sync, treasurer account management |
 | `firebase.js` | Firebase config |
 | `sw.js` | service worker (network-first) |
+| `CNAME` | custom domain for GitHub Pages (do not delete) |
 | `explorer/` | Cash Explorer |
 | `data/` | public CSVs: ledger and class list |
 
@@ -75,6 +76,13 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 5. Sign in as dev, then create classes and treasurer accounts with the **Bendahara** (Treasurer) button.
 
 Account sign-up (`Enable create`) only needs to be on temporarily while creating treasurer accounts, then turn it off again.
+
+### Custom domain (optional)
+
+1. Point your DNS to GitHub Pages: a `CNAME` record for `www` to `<user>.github.io`, and four `A` records for the root domain (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`). If you use Cloudflare, keep these records on **DNS only**.
+2. Set the custom domain in the repo under **Settings, Pages**, then enable **Enforce HTTPS** once the certificate is ready.
+3. Add the domain to **Firebase Authentication, Authorized domains**.
+4. Add `https://your-domain/*` to the API key's website restrictions in Google Cloud.
 
 ## Notes
 
