@@ -97,7 +97,38 @@ async function pubHtml(){
   <div class="pn">${go(pv,'← #'+(b.n-1))}${go(nx,'#'+(b.n+1)+' →')}</div></div>
   <div class="card"><div class="nm tt">Bukti keaslian</div>
   <div class="kv"><span>Merkle root</span><span class="hx">${sh4(root)}</span></div>
-  <div class="kv"><span>Cakupan</span><span>${k.tx.length} transaksi kelas ini</span></div></div></div>`}
+  <div class="kv"><span>Cakupan</span><span>${k.tx.length} transaksi kelas ini</span></div>
+  <div class="kv"><span>Cap waktu</span><span id="cap">Memeriksa…</span></div>
+  <div class="kv"><span>Dicatat oleh</span><span>${x.role==='bendahara'?'Bendahara '+esc(k.name):x.role==='dev'?'Admin':'-'}</span></div></div></div>`}
+
+/* Cap waktu: cocokkan transaksi dengan data/ledger.csv, lalu ledger dengan cap OpenTimestamps di anchors/ */
+const isoD=d=>{const t=new Date(d);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+function csvRows(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.length>1||r[0])R.push(r);r=[]}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
+const BTC=[5,0x88,0x96,0x0d,0x73,0xd7,0x19,0x01];
+const hasBtc=u=>{for(let i=0;i+BTC.length<=u.length;i++){let ok=true;for(let j=0;j<BTC.length;j++)if(u[i+j]!==BTC[j]){ok=false;break}if(ok)return true}return false};
+async function anchorList(){
+  try{const c=sessionStorage.getItem('anc.v1');if(c){const o=JSON.parse(c);if(Date.now()-o.t<6e5)return o.l}}catch(e){}
+  const r=await fetch('https://api.github.com/repos/quqnoq/treasury/contents/anchors');if(!r.ok)throw 0;
+  const l=(await r.json()).map(f=>f.name).filter(n=>/^\d{4}-\d{2}-\d{2}\.txt$/.test(n)).sort();
+  try{sessionStorage.setItem('anc.v1',JSON.stringify({t:Date.now(),l}))}catch(e){}
+  return l}
+async function capInfo(k,x){
+  const e=$('cap');if(!e)return;
+  const put=t=>{const el=$('cap');if(el)el.textContent=t};
+  try{
+    const r=await fetch('data/ledger.csv',{cache:'no-cache'});if(!r.ok)throw 0;
+    const raw=await r.arrayBuffer(),dg=hex(await crypto.subtle.digest('SHA-256',raw));
+    const mb=k.members.find(m=>m.id===x.m),desc=x.t==='out'?String(x.note||'Pengeluaran'):((mb&&mb.pid)||'');
+    const ada=csvRows(new TextDecoder().decode(raw)).some(z=>z[0]===isoD(x.d)&&z[2]===x.t&&+z[3]===x.n&&z[4]===desc);
+    if(!ada){put('Belum masuk ledger.csv');return}
+    const L=await anchorList();if(!L.length){put('Belum ada cap');return}
+    const last=L[L.length-1],tgl0=last.slice(0,10);
+    const man=await (await fetch('anchors/'+last,{cache:'no-cache'})).text(),m=/sha256:([0-9a-f]{64})/.exec(man);
+    if(!m||m[1]!==dg){put('Menunggu cap berikutnya');return}
+    let btc=false;try{const o=await fetch('anchors/'+last+'.ots',{cache:'no-cache'});if(o.ok)btc=hasBtc(new Uint8Array(await o.arrayBuffer()))}catch(z){}
+    put('Tercap '+wkt(tgl0+'T12:00:00')+(btc?' · Terkonfirmasi Bitcoin':' · Menunggu konfirmasi Bitcoin'))
+  }catch(z){put('Tidak dapat diperiksa')}}
 
 async function render(){
   const a=$('app'),c=cls();let h='';
@@ -156,7 +187,7 @@ async function render(){
         h+=`<div class="win"><button class="g" data-act="win" data-id="-1">‹</button><span class="mu">${mn(c,win*4).split(' ')[0]} – ${mn(c,win*4+3)}</span><button class="g" data-act="win" data-id="1">›</button></div>`+
         (c.members.length?c.members.map(m=>`<div class="m"><div class="row"><button class="lk" data-act="memdet" data-id="${m.id}"><span class="av">${ini(m.name)}</span><span class="grow"><div class="nm">${esc(m.name)}</div><div class="mu">${esc(m.nim||'')}</div></span></button>${pill(m)}<button data-act="sel" data-id="${m.id}" style="padding:8px 12px">Bayar</button></div>${dots(c,m)}</div>`).join(''):'<div class="empty">Belum ada mahasiswa.<br>Tambahkan di Setelan.</div>');
       }else if(tab==='blok'){
-        h+=`<div class="card"><div class="nm">Catat pengeluaran</div><input id="en" type="number" inputmode="numeric" placeholder="Jumlah (Rp)"><input id="ek" placeholder="Untuk apa? mis. beli spidol"><button class="full" data-act="addout" style="margin-top:6px">Simpan pengeluaran</button></div><h2>Semua blok (${c.tx.length})</h2><div class="card">`+(c.tx.map((x,i)=>trow(x,i)).slice(-100).reverse().join('')||'<div class="empty">Belum ada blok.</div>')+'</div>';
+        h+=`<div class="card"><div class="nm">Catat pengeluaran</div><input id="en" type="number" inputmode="numeric" placeholder="Jumlah (Rp)"><input id="ek" placeholder="Untuk apa? mis. beli spidol"><input id="ep" placeholder="Bukti nota: link atau nama file (opsional)"><button class="full" data-act="addout" style="margin-top:6px">Simpan pengeluaran</button></div><h2>Semua blok (${c.tx.length})</h2><div class="card">`+(c.tx.map((x,i)=>trow(x,i)).slice(-100).reverse().join('')||'<div class="empty">Belum ada blok.</div>')+'</div>';
       }else if(tab==='rekap'){
         const req=per*4,rows=c.members.map(m=>({m,ok:m.w>=req,tg:Math.max(0,req-m.w)*c.tarif}));
         h+=`<div class="card"><div class="mu">Rekap sampai bulan</div><select id="pp">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${per===i+1?'selected':''}>${mn(c,i)}</option>`).join('')}</select><div class="row" style="margin:8px 0"><span class="pill ok">${rows.filter(r=>r.ok).length} lunas</span><span class="pill bad">${rows.filter(r=>!r.ok).length} belum lunas</span></div><div class="row"><button data-act="csv" style="flex:1">Unduh CSV</button><button class="g" data-act="txt">Salin teks</button></div><textarea id="tx" rows="1" style="display:none"></textarea></div><div class="card">`+
@@ -174,6 +205,7 @@ async function render(){
     if(sm)h+=`<div class="ov" data-act="cancel"></div><div class="sheet"><div class="row sp"><div><div class="nm" style="font-size:18px">${esc(sm.name)}</div><div class="mu">Terbayar ${sm.w} minggu</div></div>${pill(sm)}</div><div class="chips"><button class="g" data-act="qk" data-id="1">1 minggu<small>${rp(c.tarif)}</small></button><button class="g" data-act="qk" data-id="4">1 bulan<small>${rp(c.tarif*4)}</small></button><button class="g" data-act="qk" data-id="8">2 bulan<small>${rp(c.tarif*8)}</small></button></div><input id="pn" type="number" inputmode="numeric" placeholder="Atau isi nominal bebas (Rp)"><div id="pv" class="pv mu"></div><div class="row"><button class="g" data-act="cancel">Batal</button><button data-act="pay" style="flex:1">Catat pembayaran</button></div></div>`;
   }
   a.innerHTML=h;
+  if(view==='pub'&&det&&det.k==='ptx'){const bb=allB().find(z=>z.k.id===det.c&&z.x.id===det.id);if(bb&&bb.x.t!=='out')capInfo(bb.k,bb.x)}
   if(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600);msg=''}
   if(view==='mhs'&&mhs&&!mhs.m)list();
   const ev=(id,fn)=>{if($(id))$(id).addEventListener('change',fn)};
@@ -230,10 +262,10 @@ $('app').addEventListener('click',async e=>{
   else if(act==='theme'){S.theme=id;applyTheme()}
   else if(act==='verify'){const v=await verify(c);msg=v<0?'Rantai valid. Semua hash cocok.':'Rantai rusak di blok #'+(v+1)}
   else if(act==='qk'){$('pn').value=c.tarif*(+id);$('pn').dispatchEvent(new Event('input',{bubbles:true}));return}
-  else if(act==='pay'){const m=c.members.find(x=>x.id===sel),n=parseInt(val('pn'))||0,w=Math.floor(n/c.tarif);if(!w){msg='Nominal belum cukup untuk 1 minggu ('+rp(c.tarif)+').'}else{c.tx.push({id:uid(),t:'in',n,w,m:m.id,f:m.w+1,to:m.w+w,note:'Iuran '+m.name+' ('+w+' mgg)',d:now});m.w+=w;await rechain(c);sel=null;msg='Tercatat: '+w+' minggu untuk '+m.name}}
+  else if(act==='pay'){const m=c.members.find(x=>x.id===sel),n=parseInt(val('pn'))||0,w=Math.floor(n/c.tarif);if(!w){msg='Nominal belum cukup untuk 1 minggu ('+rp(c.tarif)+').'}else{c.tx.push({id:uid(),t:'in',n,w,m:m.id,f:m.w+1,to:m.w+w,note:'Iuran '+m.name+' ('+w+' mgg)',d:now,...(window.cloudRole?{role:window.cloudRole}:{})});m.w+=w;await rechain(c);sel=null;msg='Tercatat: '+w+' minggu untuk '+m.name}}
   else if(act==='bulk'){val('bm').split('\n').forEach(l=>{const p=l.split(/[,;\t]/).map(s=>s.trim());if(p[0])c.members.push({id:uid(),name:p[0],nim:p[1]||'',w:0})})}
   else if(act==='delm'){if(armed!==id){armed=id;render();return}c.members=c.members.filter(x=>x.id!==id);armed=null}
-  else if(act==='addout'){const n=parseInt(val('en'));if(!n||n<=0){msg='Isi jumlah pengeluaran.'}else{c.tx.push({id:uid(),t:'out',n,note:val('ek')||'Pengeluaran',d:now});await rechain(c);msg='Pengeluaran tersimpan.'}}
+  else if(act==='addout'){const n=parseInt(val('en'));if(!n||n<=0){msg='Isi jumlah pengeluaran.'}else{c.tx.push({id:uid(),t:'out',n,note:val('ek')||'Pengeluaran',d:now,...(val('ep')?{proof:val('ep')}:{}),...(window.cloudRole?{role:window.cloudRole}:{})});await rechain(c);msg='Pengeluaran tersimpan.'}}
   else if(act==='deltx'){if(armed!==id){armed=id;render();return}const x=c.tx.find(t=>t.id===id);if(x&&x.m){const m=c.members.find(z=>z.id===x.m);if(m)m.w=Math.max(0,m.w-x.w)}c.tx=c.tx.filter(t=>t.id!==id);await rechain(c);armed=null;det=null;msg='Blok dihapus.'}
   else if(act==='setsave'){c.tarif=parseInt(val('st'))||c.tarif;c.pen=val('sp');c.start=val('ss')||c.start;msg='Pengaturan tersimpan.'}
   else if(act==='csv'){await dlf('rekap-'+c.name.replace(/\W+/g,'-')+'-bln'+per+'.csv',csvData(c));save();render();return}
