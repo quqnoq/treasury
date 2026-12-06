@@ -11,9 +11,13 @@
   var BASE = 600;
   var Z = '';
   function fixedFit() {
+    var w = window.innerWidth;
     Array.prototype.forEach.call(document.body.children, function (el) {
       if (el === app || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName)) return;
-      if (getComputedStyle(el).position === 'fixed') el.style.zoom = Z;
+      if (getComputedStyle(el).position !== 'fixed') return;
+      el.style.zoom = '';
+      if (Z && el.getBoundingClientRect().width > w * 0.5) return;
+      el.style.zoom = Z;
     });
   }
   function fit() {
