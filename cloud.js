@@ -23,7 +23,7 @@ function mk(txt, bottom, bg) {
   return b;
 }
 const st = document.createElement("style");
-st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}";
+st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}.tile.terkunci{opacity:.55;pointer-events:none;cursor:not-allowed}";
 document.head.appendChild(st);
 const btn = mk("☁ Masuk cloud", 84, "#2970ff");
 const mgr = mk("👥 Bendahara", 124, "#0e9f6e");
@@ -160,7 +160,8 @@ async function push() {
     for (const c of S.classes) {
       if (c.ro) continue;
       const k = c.id;
-      if (role === "dev") {
+      /* dev menulis semua kelas; bendahara hanya dokumen kelasnya sendiri (daftar mahasiswa) */
+      if (role === "dev" || (role === "bendahara" && k === mine)) {
         const j = cdoc(c);
         if (j !== lastC[k]) { ops.push(b => b.set(doc(db, "kelas", k), { json: j, updated: Date.now() })); nc[k] = j; }
       }
@@ -212,7 +213,7 @@ onAuthStateChanged(auth, async user => {
   ready = false;
   document.body.classList.remove("role-dev", "role-bendahara");
   if (!user) {
-    role = null; mine = null; window.cloudRole = null;
+    role = null; mine = null; window.cloudRole = null; window.cloudMine = null;
     btn.textContent = "☁ Masuk cloud";
     mgr.style.display = "none";
     return;
@@ -241,6 +242,10 @@ onAuthStateChanged(auth, async user => {
   document.body.classList.add("role-" + role);
   mgr.style.display = role === "dev" ? "block" : "none";
   admin = true;
+  /* bendahara langsung masuk ke kelasnya sendiri */
+  if (role === "bendahara" && S.classes.some(c => c.id === mine)) {
+    S.cur = mine; view = "main"; tab = "home"; det = null; sel = null;
+  }
   render();
 });
 
