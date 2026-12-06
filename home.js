@@ -6,6 +6,7 @@ let nav={p:null,s:null},more=false;
 function mig(){S.classes.forEach(k=>{if(k.p)return;const m=/^(\S+) SEM(\d+) (.+)$/.exec(k.name||'');if(m){k.p=m[1];k.sem=+m[2];k.kl=m[3]}else{k.p=k.name;k.sem=1;k.kl='A1 S';k.name=kode(k.p,1,'A1 S')}})}
 function post(){
   const t=document.querySelector('#app .tiles');if(!t)return;
+  document.querySelectorAll('#app [data-act="loginopen"],#app [data-act="logout"]').forEach(x=>x.remove());
   const pad=t.parentElement,h2=t.previousElementSibling,hint=t.nextElementSibling;
   const P=[...new Set(S.classes.map(k=>k.p))];
   if(nav.p&&!P.includes(nav.p))nav={p:null,s:null};
@@ -38,6 +39,15 @@ function post(){
     Array.from(f.childNodes).forEach(n=>kd?pad.insertBefore(n,kd):pad.appendChild(n));
   }
 }
+const sty=document.createElement('style');
+sty.textContent='.brand{cursor:pointer}';
+document.head.appendChild(sty);
+document.getElementById('app').addEventListener('click',e=>{
+  if(!e.target.closest('.brand'))return;
+  nav={p:null,s:null};more=false;
+  S.cur=null;view='pick';mhs=null;det=null;sel=null;tab='home';login=false;
+  render();
+});
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='navp'){nav={p:b.dataset.id,s:null};more=false}
