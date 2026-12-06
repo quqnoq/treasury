@@ -61,7 +61,7 @@
         var isIn = x.t === 'in', m = x.m ? mm[x.m] : null, desc, kl;
         if (isIn) { desc = (m && m.pid) || ''; if (!desc) noM++; kl = normK(m && m.k) || fb; }
         else { desc = x.note || 'Pengeluaran'; kl = fb; }
-        rows.push({ d: new Date(x.d), l: [dstr(x.d), kl, isIn ? 'in' : 'out', x.n, desc, ''].map(cell).join(',') });
+        rows.push({ d: new Date(x.d), l: [dstr(x.d), kl, isIn ? 'in' : 'out', x.n, desc, isIn ? '' : (x.proof || '')].map(cell).join(',') });
       });
     });
     rows.sort(function (a, b) { return a.d - b.d; });
