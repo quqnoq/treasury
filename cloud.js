@@ -25,9 +25,19 @@ function mk(txt, bottom, bg) {
 const st = document.createElement("style");
 st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}.tile.terkunci{opacity:.55;pointer-events:none;cursor:not-allowed}body.role-bendahara [data-act=\"deltx\"],body.role-bendahara [data-act=\"delm\"],body.role-bendahara [data-act=\"setsave\"]{display:none!important}";
 document.head.appendChild(st);
-const btn = mk("☁ Masuk cloud", 84, "#2970ff");
+const btn = mk("Masuk", 84, "#2970ff");
+/* tombol melayang disembunyikan; tetap ada di DOM agar menu bisa memakainya */
+btn.style.display = "none";
 const mgr = mk("👥 Bendahara", 124, "#0e9f6e");
 mgr.style.display = "none";
+
+/* status cloud: dipakai menu (window.cloudStatus + event "cloudstatus") */
+function setStatus(t) {
+  btn.textContent = t;
+  window.cloudStatus = t;
+  document.dispatchEvent(new CustomEvent("cloudstatus", { detail: t }));
+}
+window.cloudStatus = btn.textContent;
 
 /* ---------- sembunyikan bagian khusus dev untuk bendahara ---------- */
 const DEV_ONLY = ["tambah kelas", "kurs dolar", "pulihkan backup", "buat kelas baru"];
@@ -208,10 +218,10 @@ async function push() {
       await b.commit();
     }
     lastM = nm; lastC = nc; lastT = nt; lastR = nr;
-    btn.textContent = "☁ Tersimpan";
+    setStatus("Tersimpan");
   } catch (e) {
     console.error(e);
-    btn.textContent = "☁ Gagal simpan";
+    setStatus("Gagal simpan");
   }
   busy = false;
 }
@@ -230,7 +240,7 @@ onAuthStateChanged(auth, async user => {
   document.body.classList.remove("role-dev", "role-bendahara");
   if (!user) {
     role = null; mine = null; window.cloudRole = null; window.cloudMine = null;
-    btn.textContent = "☁ Masuk cloud";
+    setStatus("Masuk");
     mgr.style.display = "none";
     return;
   }
@@ -246,11 +256,11 @@ onAuthStateChanged(auth, async user => {
         return;
       }
     }
-    btn.textContent = "☁ Keluar";
+    setStatus("Keluar");
     await pull();
   } catch (e) {
     console.error(e);
-    btn.textContent = "☁ Gagal muat";
+    setStatus("Gagal muat");
     return;
   }
   window.cloudRole = role;
@@ -277,7 +287,7 @@ mgr.onclick = () => openMgr();
 function ask() {
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px";
-  ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:340px"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Masuk cloud</div><input id="cl-e" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-bottom:8px"><input id="cl-p" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><button id="cl-s" type="button" style="margin-top:8px">Tampilkan password</button><div id="cl-m" style="margin:8px 0;font-size:13px;min-height:16px"></div><div style="display:flex;gap:8px"><button id="cl-x">Batal</button><button id="cl-ok" style="flex:1">Masuk</button></div></div>';
+  ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:340px"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Masuk</div><input id="cl-e" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-bottom:8px"><input id="cl-p" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><button id="cl-s" type="button" style="margin-top:8px">Tampilkan password</button><div id="cl-m" style="margin:8px 0;font-size:13px;min-height:16px"></div><div style="display:flex;gap:8px"><button id="cl-x">Batal</button><button id="cl-ok" style="flex:1">Masuk</button></div></div>';
   document.body.appendChild(ov);
   const g = s => ov.querySelector(s);
   g("#cl-x").onclick = () => ov.remove();
