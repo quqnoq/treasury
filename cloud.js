@@ -1,56 +1,167 @@
 import { auth, db } from "./firebase.js";
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged }
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged, getAuth, createUserWithEmailAndPassword }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { doc, getDoc, setDoc }
+import { initializeApp, getApps }
+  from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, orderBy, writeBatch, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const ADMIN_UID = "GjD1n9bQO6PnsBA4PHhSyq3zDWC2";
-const REF = doc(db, "kas", "main");
-let ready = false, timer = null, last = "";
+const F = ["t", "n", "w", "m", "f", "to", "note", "d", "p", "h"];
+let role = null, mine = null, ready = false, busy = false, timer = null;
+let lastM = "", lastC = {}, lastT = {};
 
-const btn = document.createElement("button");
-btn.style.cssText = "position:fixed;left:12px;bottom:84px;z-index:50;padding:8px 12px;border-radius:20px;border:0;background:#2970ff;color:#fff;font-size:13px";
-btn.textContent = "☁ Masuk cloud";
-document.body.appendChild(btn);
+function mk(txt, bottom, bg) {
+  const b = document.createElement("button");
+  b.className = "cloudbtn";
+  b.style.cssText = "position:fixed;left:12px;bottom:" + bottom + "px;z-index:50;padding:8px 12px;border-radius:20px;border:0;background:" + bg + ";color:#fff;font-size:13px";
+  b.textContent = txt;
+  document.body.appendChild(b);
+  return b;
+}
+const st = document.createElement("style");
+st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}";
+document.head.appendChild(st);
+const btn = mk("☁ Masuk cloud", 84, "#2970ff");
+const mgr = mk("👥 Bendahara", 124, "#0e9f6e");
+mgr.style.display = "none";
 
-function pack() {
-  const o = JSON.parse(JSON.stringify(S));
-  delete o.pin;
-  delete o.cur;
-  o.classes.forEach(c => { delete c.qris; });
+/* ---------- bentuk data ---------- */
+const sig = (x, i) => JSON.stringify(F.map(k => x[k] === undefined ? null : x[k]).concat(i));
+const cdoc = c => { const o = { ...c }; delete o.tx; delete o.qris; return JSON.stringify(o); };
+const mdoc = () => {
+  const o = { ...S };
+  delete o.classes; delete o.pin; delete o.cur;
+  o.order = S.classes.map(c => c.id);
   return JSON.stringify(o);
+};
+const fixW = c => c.members.forEach(m => {
+  m.w = c.tx.filter(x => x.m === m.id).reduce((a, x) => a + (x.w || 0), 0);
+});
+const keepLocal = c => {
+  const l = S.classes.find(x => x.id === c.id);
+  if (l && l.qris) { c.qris = l.qris; c.hash = l.hash; }
+};
+const saveLocal = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+
+async function loadTx(k) {
+  const s = await getDocs(query(collection(db, "kelas", k, "trx"), orderBy("i")));
+  const a = [];
+  s.forEach(d => {
+    const x = d.data();
+    x.id = d.id;
+    delete x.i;
+    if (x.ts && x.ts.toMillis) x.ts = x.ts.toMillis();
+    a.push(x);
+  });
+  return a;
 }
 
+function mark() {
+  lastM = role === "dev" ? mdoc() : "";
+  lastC = {}; lastT = {};
+  S.classes.forEach(c => {
+    lastC[c.id] = cdoc(c);
+    lastT[c.id] = Object.fromEntries(c.tx.map((x, i) => [x.id, sig(x, i)]));
+  });
+}
+
+/* ---------- muat dari server ---------- */
+async function pull() {
+  if (role === "dev") {
+    const ms = await getDoc(doc(db, "meta", "app"));
+    if (!ms.exists()) {
+      // migrasi satu kali dari dokumen lama kas/main (dokumen lama tidak diubah)
+      const lg = await getDoc(doc(db, "kas", "main"));
+      if (lg.exists()) {
+        const o = JSON.parse(lg.data().json);
+        o.pin = S.pin; o.cur = null;
+        o.classes.forEach(c => { c.tx = c.tx || []; keepLocal(c); });
+        S = o; saveLocal(); applyTheme();
+      }
+      lastM = ""; lastC = {}; lastT = {};
+      ready = true;
+      push();
+      return;
+    }
+    const meta = JSON.parse(ms.data().json);
+    const order = meta.order || [];
+    delete meta.order;
+    const ks = await getDocs(collection(db, "kelas"));
+    const classes = [];
+    ks.forEach(d => classes.push(JSON.parse(d.data().json)));
+    classes.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    for (const c of classes) { c.tx = await loadTx(c.id); fixW(c); keepLocal(c); }
+    S = { ...meta, pin: S.pin, cur: null, classes };
+  } else {
+    const cs = await getDoc(doc(db, "kelas", mine));
+    if (!cs.exists()) throw new Error("kelas belum ada di server");
+    const c = JSON.parse(cs.data().json);
+    c.tx = await loadTx(mine); fixW(c); keepLocal(c);
+    S = { ...S, cur: null, classes: [c] };
+  }
+  saveLocal(); applyTheme(); mark();
+  ready = true;
+}
+
+/* ---------- kirim ke server ---------- */
 async function push() {
-  if (!ready) return;
-  const j = pack();
-  if (j === last) return;
+  if (!ready || busy || !role || !auth.currentUser) return;
+  busy = true;
+  const me = auth.currentUser.uid;
+  const ops = [];
+  const nc = { ...lastC }, nt = {};
+  const nm = role === "dev" ? mdoc() : lastM;
   try {
-    await setDoc(REF, { json: j, updated: Date.now() });
-    last = j;
+    if (role === "dev") {
+      if (nm !== lastM) ops.push(b => b.set(doc(db, "meta", "app"), { json: nm, updated: Date.now() }));
+      const ids = new Set(S.classes.map(c => c.id));
+      for (const k in lastC) {
+        if (ids.has(k)) continue;
+        ops.push(b => b.delete(doc(db, "kelas", k)));
+        for (const t in (lastT[k] || {})) ops.push(b => b.delete(doc(db, "kelas", k, "trx", t)));
+        delete nc[k];
+      }
+    }
+    for (const c of S.classes) {
+      const k = c.id;
+      if (role === "dev") {
+        const j = cdoc(c);
+        if (j !== lastC[k]) { ops.push(b => b.set(doc(db, "kelas", k), { json: j, updated: Date.now() })); nc[k] = j; }
+      }
+      const old = lastT[k] || {}, cur = {};
+      c.tx.forEach((x, i) => {
+        cur[x.id] = sig(x, i);
+        const r = doc(db, "kelas", k, "trx", x.id);
+        const d = { i };
+        F.forEach(f => { if (x[f] !== undefined) d[f] = x[f]; });
+        if (!(x.id in old)) {
+          d.by = me; d.ts = serverTimestamp();
+          ops.push(b => b.set(r, d));
+        } else if (role === "dev" && old[x.id] !== cur[x.id]) {
+          ops.push(b => b.set(r, d, { merge: true }));
+        }
+      });
+      if (role === "dev") {
+        for (const t in old) if (!(t in cur)) ops.push(b => b.delete(doc(db, "kelas", k, "trx", t)));
+        nt[k] = cur;
+      } else {
+        nt[k] = Object.fromEntries(Object.entries(cur).map(([id, s]) => [id, id in old ? old[id] : s]));
+      }
+    }
+    if (!ops.length) { busy = false; return; }
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = writeBatch(db);
+      ops.slice(i, i + 400).forEach(f => f(b));
+      await b.commit();
+    }
+    lastM = nm; lastC = nc; lastT = nt;
     btn.textContent = "☁ Tersimpan";
   } catch (e) {
+    console.error(e);
     btn.textContent = "☁ Gagal simpan";
   }
-}
-
-async function pull() {
-  const snap = await getDoc(REF);
-  if (snap.exists()) {
-    const o = JSON.parse(snap.data().json);
-    o.pin = S.pin;
-    o.cur = null;
-    o.classes.forEach(c => {
-      const l = S.classes.find(x => x.id === c.id);
-      if (l && l.qris) { c.qris = l.qris; c.hash = l.hash; }
-    });
-    S = o;
-    try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
-    applyTheme();
-  }
-  last = snap.exists() ? pack() : "";
-  ready = true;
-  push();
+  busy = false;
 }
 
 const baseRender = window.render;
@@ -61,17 +172,38 @@ window.render = async function (...a) {
   return r;
 };
 
+/* ---------- login ---------- */
 onAuthStateChanged(auth, async user => {
-  if (user && user.uid === ADMIN_UID) {
-    btn.textContent = "☁ Keluar";
-    try { await pull(); } catch (e) { btn.textContent = "☁ Gagal muat"; return; }
-    admin = true;
-    render();
-  } else {
-    ready = false;
+  ready = false;
+  if (!user) {
+    role = null; mine = null; window.cloudRole = null;
     btn.textContent = "☁ Masuk cloud";
-    if (user) signOut(auth);
+    mgr.style.display = "none";
+    return;
   }
+  try {
+    if (user.uid === ADMIN_UID) {
+      role = "dev";
+    } else {
+      const u = await getDoc(doc(db, "users", user.uid));
+      if (u.exists() && u.data().role === "bendahara" && u.data().kelas) {
+        role = "bendahara"; mine = u.data().kelas;
+      } else {
+        await signOut(auth);
+        return;
+      }
+    }
+    btn.textContent = "☁ Keluar";
+    await pull();
+  } catch (e) {
+    console.error(e);
+    btn.textContent = "☁ Gagal muat";
+    return;
+  }
+  window.cloudRole = role;
+  mgr.style.display = role === "dev" ? "block" : "none";
+  admin = true;
+  render();
 });
 
 btn.onclick = () => {
@@ -81,11 +213,12 @@ btn.onclick = () => {
     });
   } else ask();
 };
+mgr.onclick = () => openMgr();
 
 function ask() {
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px";
-  ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:340px"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Masuk admin cloud</div><input id="cl-e" type="email" placeholder="Email admin" autocomplete="username" style="width:100%;margin-bottom:8px"><input id="cl-p" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><div id="cl-m" style="margin:8px 0;font-size:13px;min-height:16px"></div><div style="display:flex;gap:8px"><button id="cl-x">Batal</button><button id="cl-ok" style="flex:1">Masuk</button></div></div>';
+  ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:340px"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Masuk cloud</div><input id="cl-e" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-bottom:8px"><input id="cl-p" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><div id="cl-m" style="margin:8px 0;font-size:13px;min-height:16px"></div><div style="display:flex;gap:8px"><button id="cl-x">Batal</button><button id="cl-ok" style="flex:1">Masuk</button></div></div>';
   document.body.appendChild(ov);
   const g = s => ov.querySelector(s);
   g("#cl-x").onclick = () => ov.remove();
@@ -98,4 +231,50 @@ function ask() {
       g("#cl-m").textContent = "Email atau password salah.";
     }
   };
+}
+
+/* ---------- kelola akun bendahara (hanya dev) ---------- */
+async function openMgr() {
+  if (role !== "dev") return;
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px";
+  document.body.appendChild(ov);
+  const g = s => ov.querySelector(s);
+
+  async function draw(note) {
+    let rows = "";
+    try {
+      const sn = await getDocs(query(collection(db, "users"), where("role", "==", "bendahara")));
+      sn.forEach(d => {
+        const u = d.data(), k = S.classes.find(c => c.id === u.kelas);
+        rows += '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><div style="flex:1;font-size:13px"><b>' + esc(u.nama || "-") + "</b><br>" + esc(u.email || "") + " · " + esc(k ? k.name : u.kelas) + '</div><button data-u="' + esc(d.id) + '">Cabut</button></div>';
+      });
+    } catch (e) { rows = "Gagal memuat daftar."; }
+    const opts = S.classes.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>").join("");
+    ov.innerHTML = '<div style="background:var(--sf,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;width:100%;max-width:360px;max-height:88vh;overflow:auto"><div style="font-size:18px;font-weight:600;margin-bottom:8px">Akun bendahara</div>' + (rows || '<div style="font-size:13px">Belum ada akun.</div>') + '<hr style="margin:12px 0"><select id="mg-k" style="width:100%;margin-bottom:8px">' + opts + '</select><input id="mg-n" placeholder="Nama bendahara" style="width:100%;margin-bottom:8px"><input id="mg-e" type="email" placeholder="Email" style="width:100%;margin-bottom:8px"><input id="mg-p" type="password" placeholder="Password (min 6)" style="width:100%"><div id="mg-m" style="margin:8px 0;font-size:13px;min-height:16px">' + (note || "") + '</div><div style="display:flex;gap:8px"><button id="mg-x">Tutup</button><button id="mg-ok" style="flex:1">Buat akun</button></div></div>';
+    g("#mg-x").onclick = () => ov.remove();
+    ov.querySelectorAll("[data-u]").forEach(b => {
+      b.onclick = async () => {
+        if (!confirm("Cabut akses bendahara ini?")) return;
+        try { await deleteDoc(doc(db, "users", b.dataset.u)); draw("Akses dicabut."); }
+        catch (e) { g("#mg-m").textContent = "Gagal mencabut: " + (e.code || e.message); }
+      };
+    });
+    g("#mg-ok").onclick = async () => {
+      const kelas = g("#mg-k").value, nama = g("#mg-n").value.trim(), email = g("#mg-e").value.trim(), pw = g("#mg-p").value;
+      if (!kelas || !nama || !email || pw.length < 6) { g("#mg-m").textContent = "Lengkapi data (password min 6)."; return; }
+      g("#mg-m").textContent = "Memproses…";
+      try {
+        const app2 = getApps().find(a => a.name === "second") || initializeApp(auth.app.options, "second");
+        const a2 = getAuth(app2);
+        const cr = await createUserWithEmailAndPassword(a2, email, pw);
+        await setDoc(doc(db, "users", cr.user.uid), { role: "bendahara", kelas, nama, email, at: Date.now() });
+        await signOut(a2);
+        draw("Akun dibuat. Kirim email dan password ke bendahara.");
+      } catch (e) {
+        g("#mg-m").textContent = "Gagal: " + (e.code || e.message);
+      }
+    };
+  }
+  draw();
 }
