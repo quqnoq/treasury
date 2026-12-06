@@ -1,4 +1,4 @@
-const CACHE = 'treasury-v4';
+const CACHE = 'treasury-v6';
 const SHELL = [
   './', 'index.html', 'style.css',
   'app.js', 'nav.js', 'explorer/dcr.js', 'cloud.js', 'firebase.js',
@@ -18,7 +18,4 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
   e.respondWith(
     fetch(r, { cache: 'no-cache' })
-      .then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
-      .catch(() => caches.match(r))
-  );
-});
+      .then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE)
