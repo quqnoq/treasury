@@ -10,6 +10,14 @@
     return ST[sc] || (ST[sc] = { zoom: 'all', grp: 'month', kls: '*', pg: 0 });
   }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
+
+  // Kode kelas dinormalkan ke format classes.csv: "SI A1 S" (spasi, huruf besar).
+  // Data lama bertitik/strip (SI.A1.S, SI-A1-S) otomatis terbaca sama.
+  function normK(k) {
+    return String(k || '').toUpperCase().replace(/[._\-]+/g, ' ')
+      .replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
   function code(k) {
     var w = String(k.name || '').trim().split(/\s+/).filter(Boolean);
     if (w.length > 1) return w.map(function (x) { return x[0]; }).join('').slice(0, 3).toUpperCase();
@@ -46,7 +54,7 @@
           x: x, k: k, i: i, m: m, d: new Date(x.d),
           v: x.t === 'in' ? x.n : -x.n,
           nim: m ? (m.nim || String(m.id).toUpperCase()) : '',
-          par: (m && m.k) || ''
+          par: normK(m && m.k)
         });
       });
     });
@@ -149,12 +157,12 @@
   }
 
   function chip(a, v, label, on) {
-    return '<span role="button" tabindex="0" data-dcr="' + a + '" data-v="' + v + '" style="display:inline-block;padding:3px 9px;margin:0 4px 4px 0;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid ' +
+    return '<span role="button" tabindex="0" data-dcr="' + a + '" data-v="' + esc(v) + '" style="display:inline-block;padding:3px 9px;margin:0 4px 4px 0;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid ' +
       (on ? 'var(--ac);background:var(--ac);color:#fff' : 'rgba(128,128,128,.35)') + '">' + label + '</span>';
   }
   function kodes(k) {
     var o = {};
-    k.members.forEach(function (m) { if (m.k) o[m.k] = 1; });
+    k.members.forEach(function (m) { var v = normK(m.k); if (v) o[v] = 1; });
     return Object.keys(o).sort();
   }
   function fixK(sc, st) {
@@ -205,7 +213,7 @@
       ? (admin ? ' data-dcr="gotx" data-c="' + esc(z.k.id) + '" data-id="' + esc(z.x.id) + '"' : '')
       : ' data-act="txdet" data-id="' + esc(z.x.id) + '"';
     return '<div' + act + ' style="display:flex;gap:6px;align-items:center;padding:9px 0;border-top:1px solid rgba(128,128,128,.18);' + (act ? 'cursor:pointer' : '') + '">' +
-      left + '<span style="width:66px;font-size:12px">' + esc(kl) + '</span>' +
+      left + '<span style="width:66px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(kl) + '</span>' +
       '<span class="' + (isIn ? 'in' : 'out') + '" style="width:84px;text-align:right;font-size:13px">' + (isIn ? '+' : '−') + esc(rp(z.x.n)) + '</span>' +
       '<span class="mu sm" style="width:80px;text-align:right">' + esc(tgl(z.x.d)) + '</span></div>';
   }
@@ -298,10 +306,10 @@
   function setParalel(c) {
     var ta = app.querySelector('#bm');
     if (ta) {
-      ta.placeholder = 'Budi Santoso, 2301001, SI.A1.S\nSiti Aisyah, 2301002, SI.A1.M';
+      ta.placeholder = 'Budi Santoso, 2301001, SI A1 S\nSiti Aisyah, 2301002, SI A1 M';
       var lab = ta.previousElementSibling;
       if (lab && /Tempel daftar/.test(lab.textContent)) {
-        lab.textContent = 'Tempel daftar, satu per baris: Nama, NIM, Kode kelas (mis. SI.A1.S). NIM dan kode boleh dikosongkan.';
+        lab.textContent = 'Tempel daftar, satu per baris: Nama, NIM, Kode kelas (mis. SI A1 S). NIM dan kode boleh dikosongkan.';
       }
       var dl = document.createElement('datalist');
       dl.id = 'dcr-kd';
@@ -317,9 +325,9 @@
       s.setAttribute('list', 'dcr-kd');
       s.setAttribute('maxlength', '12');
       s.setAttribute('aria-label', 'Kode kelas');
-      s.placeholder = 'SI.A1.S';
-      s.value = m.k || '';
-      s.style.cssText = 'width:96px;margin:0 6px 0 0;padding:4px 6px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace';
+      s.placeholder = 'SI A1 S';
+      s.value = normK(m.k);
+      s.style.cssText = 'width:110px;margin:0 6px 0 0;padding:4px 6px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace';
       b.parentNode.insertBefore(s, b);
     });
   }
@@ -397,7 +405,7 @@
     var c = cls();
     var m = c && c.members.find(function (z) { return z.id === id; });
     if (!m) return;
-    var v = String(t.value).toUpperCase().replace(/[^A-Z0-9.]/g, '').slice(0, 12);
+    var v = normK(t.value).slice(0, 12);
     t.value = v;
     if (v) m.k = v; else delete m.k;
     save();
@@ -408,7 +416,8 @@
     if (!b || !ta) return;
     ta.value.split('\n').forEach(function (l) {
       var p = l.split(/[,;\t]/).map(function (s) { return s.trim(); });
-      if (p[0] && /^[A-Za-z0-9.]{2,12}$/.test(p[2] || '')) pend[(p[0] + '|' + (p[1] || '')).toLowerCase()] = p[2].toUpperCase();
+      var kk = normK(p[2]);
+      if (p[0] && /^[A-Z0-9 ]{2,12}$/.test(kk)) pend[(p[0] + '|' + (p[1] || '')).toLowerCase()] = kk;
     });
   }, true);
 
@@ -419,6 +428,6 @@
     return r;
   };
 
-  window.__dcr = { mkSeries: mkSeries, chartHtml: chartHtml, gather: gather };
+  window.__dcr = { mkSeries: mkSeries, chartHtml: chartHtml, gather: gather, normK: normK };
   try { enhance(); } catch (e) { console.error('dcr', e); }
 })();
