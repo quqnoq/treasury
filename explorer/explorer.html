@@ -36,6 +36,14 @@ input[type=search]{width:100%;padding:9px 10px;border-radius:8px;border:1px soli
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 svg text{fill:var(--mu)}
 .err{border-color:var(--out);color:var(--out)}
+@media(min-width:900px) and (pointer:fine){
+main{max-width:1080px;padding:24px 24px 48px}
+h1{font-size:24px}
+#v{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:0 16px;align-items:start}
+#v>*{grid-column:1/-1}
+#v>.card:has(.saldo){grid-column:1}
+#v>.card.ch{grid-column:2}
+}
 </style></head><body>
 <main>
 <header><h1>Penelusur Kas</h1><a href="../index.html">Kembali ke aplikasi</a></header>
@@ -190,7 +198,7 @@ svg text{fill:var(--mu)}
       '<div><span class="mu sm">Pengeluaran</span><b class="out num">' + esc(rp(t.o)) + '</b></div>' +
       '<div><span class="mu sm">Transaksi</span><b class="num">' + a.length + '</b></div>' +
       '<div><span class="mu sm">ID terdaftar</span><b class="num">' + D.ids.length + '</b></div></div></div>' +
-      '<div class="card"><b>Saldo dari waktu ke waktu</b><div style="margin-top:8px">' + chart(a) + '</div></div>';
+      '<div class="card ch"><b>Saldo dari waktu ke waktu</b><div style="margin-top:8px">' + chart(a) + '</div></div>';
   }
 
   function txs() {
@@ -257,6 +265,13 @@ svg text{fill:var(--mu)}
     var q = document.getElementById('q');
     q.focus(); q.setSelectionRange(pos, pos);
   });
+
+  function fit() {
+    var m = document.querySelector('main'), w = window.innerWidth;
+    m.style.zoom = (matchMedia('(pointer:coarse)').matches && w >= 700 && w <= 1400) ? w / 640 : '';
+  }
+  fit();
+  window.addEventListener('resize', fit);
 
   load().then(draw).catch(function (e) {
     v.innerHTML = '<div class="card err">Data tidak bisa dimuat: ' + esc(e.message) + '. Pastikan folder data/ ada dan buka halaman lewat alamat situs, bukan dari file lokal.</div>';
