@@ -29,6 +29,22 @@ const btn = mk("☁ Masuk cloud", 84, "#2970ff");
 const mgr = mk("👥 Bendahara", 124, "#0e9f6e");
 mgr.style.display = "none";
 
+/* ---------- sembunyikan bagian khusus dev untuk bendahara ---------- */
+const DEV_ONLY = ["tambah kelas", "kurs dolar", "pulihkan backup", "buat kelas baru"];
+function hideDev() {
+  if (role !== "bendahara") return;
+  const app = document.getElementById("app");
+  if (!app) return;
+  app.querySelectorAll("*").forEach(el => {
+    if (el.children.length || el.closest("button")) return;
+    if (!DEV_ONLY.includes((el.textContent || "").trim().toLowerCase())) return;
+    el.style.display = "none";
+    const nx = el.nextElementSibling;
+    if (nx) nx.style.display = "none";
+  });
+}
+new MutationObserver(hideDev).observe(document.body, { childList: true, subtree: true });
+
 /* ---------- bentuk data ---------- */
 const sig = (x, i) => JSON.stringify(F.map(k => x[k] === undefined ? null : x[k]).concat(i));
 const cdoc = c => { const o = { ...c }; delete o.tx; delete o.qris; delete o.ro; delete o.sumN; delete o.sumSaldo; return JSON.stringify(o); };
