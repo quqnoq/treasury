@@ -10,7 +10,7 @@ const ADMIN_UID = "GjD1n9bQO6PnsBA4PHhSyq3zDWC2";
 const F = ["t", "n", "w", "m", "f", "to", "note", "d", "p", "h"];
 /* Kolom kelas yang boleh masuk ringkasan (terbaca semua bendahara).
    Jangan masukkan nama orang. Sesuaikan dengan nama kolom di app.js. */
-const PUB = ["id", "name", "prodi", "sem", "semester", "kelas"];
+const PUB = ["id", "name", "p", "sem", "kl"];
 let role = null, mine = null, ready = false, busy = false, timer = null;
 let lastM = "", lastC = {}, lastT = {}, lastR = "";
 
@@ -23,7 +23,7 @@ function mk(txt, bottom, bg) {
   return b;
 }
 const st = document.createElement("style");
-st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}.tile.terkunci{opacity:.55;pointer-events:none;cursor:not-allowed}";
+st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}.tile.terkunci{opacity:.55;pointer-events:none;cursor:not-allowed}body.role-bendahara [data-act=\"deltx\"],body.role-bendahara [data-act=\"delm\"],body.role-bendahara [data-act=\"setsave\"]{display:none!important}";
 document.head.appendChild(st);
 const btn = mk("☁ Masuk cloud", 84, "#2970ff");
 const mgr = mk("👥 Bendahara", 124, "#0e9f6e");
