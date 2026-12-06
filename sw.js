@@ -1,4 +1,4 @@
-const CACHE = 'treasury-v8';
+const CACHE = 'treasury-v9';
 const SHELL = [
   './', 'index.html', 'style.css',
   'app.js', 'nav.js', 'explorer/dcr.js', 'home.js', 'cloud.js', 'firebase.js',
