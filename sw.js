@@ -1,4 +1,4 @@
-const CACHE = 'treasury-v10';
+const CACHE = 'treasury-v11';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -27,3 +27,5 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE).then(c => c.put(req, copy));
         }
         return res;
+      })
+      .catch(()
