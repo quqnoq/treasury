@@ -8,8 +8,11 @@ import { doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, orde
 
 const ADMIN_UID = "GjD1n9bQO6PnsBA4PHhSyq3zDWC2";
 const F = ["t", "n", "w", "m", "f", "to", "note", "d", "p", "h"];
+/* Kolom kelas yang boleh masuk ringkasan (terbaca semua bendahara).
+   Jangan masukkan nama orang. Sesuaikan dengan nama kolom di app.js. */
+const PUB = ["id", "name", "prodi", "sem", "semester", "kelas"];
 let role = null, mine = null, ready = false, busy = false, timer = null;
-let lastM = "", lastC = {}, lastT = {};
+let lastM = "", lastC = {}, lastT = {}, lastR = "";
 
 function mk(txt, bottom, bg) {
   const b = document.createElement("button");
@@ -28,13 +31,26 @@ mgr.style.display = "none";
 
 /* ---------- bentuk data ---------- */
 const sig = (x, i) => JSON.stringify(F.map(k => x[k] === undefined ? null : x[k]).concat(i));
-const cdoc = c => { const o = { ...c }; delete o.tx; delete o.qris; return JSON.stringify(o); };
+const cdoc = c => { const o = { ...c }; delete o.tx; delete o.qris; delete o.ro; delete o.sumN; delete o.sumSaldo; return JSON.stringify(o); };
 const mdoc = () => {
   const o = { ...S };
   delete o.classes; delete o.pin; delete o.cur;
   o.order = S.classes.map(c => c.id);
   return JSON.stringify(o);
 };
+/* ringkasan: hanya angka total, tanpa nama mahasiswa dan tanpa transaksi */
+const saldoOf = c => c.tx.reduce((a, x) => a + (x.t === "out" ? -1 : x.t === "in" ? 1 : 0) * (x.n || 0), 0);
+const ringkas = () => JSON.stringify({
+  order: S.classes.map(c => c.id),
+  classes: S.classes.map(c => {
+    const o = {};
+    PUB.forEach(k => { if (c[k] !== undefined) o[k] = c[k]; });
+    o.id = c.id;
+    o.n = (c.members || []).length;
+    o.saldo = saldoOf(c);
+    return o;
+  })
+});
 const fixW = c => c.members.forEach(m => {
   m.w = c.tx.filter(x => x.m === m.id).reduce((a, x) => a + (x.w || 0), 0);
 });
@@ -61,6 +77,7 @@ function mark() {
   lastM = role === "dev" ? mdoc() : "";
   lastC = {}; lastT = {};
   S.classes.forEach(c => {
+    if (c.ro) return;
     lastC[c.id] = cdoc(c);
     lastT[c.id] = Object.fromEntries(c.tx.map((x, i) => [x.id, sig(x, i)]));
   });
@@ -79,7 +96,7 @@ async function pull() {
         o.classes.forEach(c => { c.tx = c.tx || []; keepLocal(c); });
         S = o; saveLocal(); applyTheme();
       }
-      lastM = ""; lastC = {}; lastT = {};
+      lastM = ""; lastC = {}; lastT = {}; lastR = "";
       ready = true;
       push();
       return;
@@ -93,12 +110,27 @@ async function pull() {
     classes.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     for (const c of classes) { c.tx = await loadTx(c.id); fixW(c); keepLocal(c); }
     S = { ...meta, pin: S.pin, cur: null, classes };
+    lastR = "";
   } else {
     const cs = await getDoc(doc(db, "kelas", mine));
     if (!cs.exists()) throw new Error("kelas belum ada di server");
     const c = JSON.parse(cs.data().json);
     c.tx = await loadTx(mine); fixW(c); keepLocal(c);
-    S = { ...S, cur: null, classes: [c] };
+    // kelas lain: hanya ringkasan, tampil tapi tidak bisa dibuka
+    let all = [c], order = [];
+    try {
+      const rs = await getDoc(doc(db, "meta", "ringkasan"));
+      if (rs.exists()) {
+        const r = JSON.parse(rs.data().json);
+        order = r.order || [];
+        const others = (r.classes || []).filter(x => x.id !== mine).map(x => ({
+          ...x, members: [], tx: [], ro: true, sumN: x.n || 0, sumSaldo: x.saldo || 0
+        }));
+        all = all.concat(others);
+        all.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      }
+    } catch (e) { console.warn("ringkasan tidak terbaca", e); }
+    S = { ...S, cur: null, classes: all };
   }
   saveLocal(); applyTheme(); mark();
   ready = true;
@@ -112,9 +144,11 @@ async function push() {
   const ops = [];
   const nc = { ...lastC }, nt = {};
   const nm = role === "dev" ? mdoc() : lastM;
+  const nr = role === "dev" ? ringkas() : lastR;
   try {
     if (role === "dev") {
       if (nm !== lastM) ops.push(b => b.set(doc(db, "meta", "app"), { json: nm, updated: Date.now() }));
+      if (nr !== lastR) ops.push(b => b.set(doc(db, "meta", "ringkasan"), { json: nr, updated: Date.now() }));
       const ids = new Set(S.classes.map(c => c.id));
       for (const k in lastC) {
         if (ids.has(k)) continue;
@@ -124,6 +158,7 @@ async function push() {
       }
     }
     for (const c of S.classes) {
+      if (c.ro) continue;
       const k = c.id;
       if (role === "dev") {
         const j = cdoc(c);
@@ -155,7 +190,7 @@ async function push() {
       ops.slice(i, i + 400).forEach(f => f(b));
       await b.commit();
     }
-    lastM = nm; lastC = nc; lastT = nt;
+    lastM = nm; lastC = nc; lastT = nt; lastR = nr;
     btn.textContent = "☁ Tersimpan";
   } catch (e) {
     console.error(e);
@@ -175,6 +210,7 @@ window.render = async function (...a) {
 /* ---------- login ---------- */
 onAuthStateChanged(auth, async user => {
   ready = false;
+  document.body.classList.remove("role-dev", "role-bendahara");
   if (!user) {
     role = null; mine = null; window.cloudRole = null;
     btn.textContent = "☁ Masuk cloud";
@@ -201,6 +237,8 @@ onAuthStateChanged(auth, async user => {
     return;
   }
   window.cloudRole = role;
+  window.cloudMine = mine;
+  document.body.classList.add("role-" + role);
   mgr.style.display = role === "dev" ? "block" : "none";
   admin = true;
   render();
