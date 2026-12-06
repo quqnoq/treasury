@@ -1,7 +1,7 @@
-const CACHE = 'treasury-v7';
+const CACHE = 'treasury-v8';
 const SHELL = [
   './', 'index.html', 'style.css',
-  'app.js', 'nav.js', 'explorer/dcr.js', 'cloud.js', 'firebase.js',
+  'app.js', 'nav.js', 'explorer/dcr.js', 'home.js', 'cloud.js', 'firebase.js',
   'explorer/explorer.html',
   'data/classes.csv', 'data/id_publik.csv', 'data/ledger.csv',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'
