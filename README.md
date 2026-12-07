@@ -6,9 +6,14 @@ Site: https://www.kastreasury.my.id
 
 ## Features
 
-- **Public home page**: total funds across all programs, a chart, and the transaction history. Students appear as random IDs.
+- **Public home page**: total funds across all programs, program tiles, and a transaction history table. Students appear as random IDs.
+- **History table**: columns Date, ID, Class, Amount and Age. Switch between Transaksi, Hari, Minggu and Bulan (grouped totals), choose 10, 25 or 50 rows per page, and page through with Terbaru, Lebih baru, Lebih lama and Terlama.
+- **Transaction detail**: tap an income row to see its hash, the previous hash, a "Hash valid" badge recomputed from the class chain, previous and next transaction buttons, and a **Bukti keaslian** card (Merkle root, timestamp status, who recorded it).
+- **Catatan (expense note)**: tap "Catatan" on an expense row to see the description, amount, class, date and the receipt (**Bukti nota**).
+- **Search**: the search icon finds transactions across all classes by ID or description, and opens the same detail screens.
 - **Tiered navigation**: program, semester, then class (up to 8 programs, 4 classes per semester).
 - **SHA-256 block chain**: each transaction contains the hash of the previous one. If data is changed outside the app, the broken chain is detected.
+- **Daily timestamp (OpenTimestamps)**: a GitHub Action fingerprints `data/ledger.csv` every day (00:00 WIB) and anchors it to the Bitcoin blockchain. The manifest and proof are stored in `anchors/`. The transaction detail screen compares a transaction with `ledger.csv` and the latest anchor: not in ledger, waiting for the next anchor, or anchored. It only checks that the proof file contains a Bitcoin attestation; it is not a full OpenTimestamps verification.
 - **Pay dues**: students pick their class and name, then scan the class QRIS, whose hash is verified.
 - **Summary and CSV**: paid-up status per month, downloadable.
 - **Cash Explorer** (`explorer/`): browse the ledger in a block-explorer style from `data/*.csv`.
@@ -36,7 +41,8 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 | Treasurer | Signs in with a personal account. Sees only their own class, and can only **add** transactions to it. Cannot edit or delete. |
 | Dev | Manages classes, students, exchange rate, and treasurer accounts (create and revoke). |
 
-- Every new transaction records the author's UID and the server time.
+- Every new transaction records the author's UID (`by`) and the server time (`ts`). The "Dicatat oleh" row on the detail screen is derived from `by`, which the Firestore rules force to equal the signed-in user, so it cannot be faked from the app.
+- This is not a cryptographic signature. The hash chain and the daily Bitcoin timestamp are what detect tampering.
 - A leaked treasurer account only affects that treasurer's class, and can only add entries.
 - An account that signs up on its own, without a role, has no access to data.
 - The Firebase config in the code is not a secret. Security comes from the Firestore rules.
@@ -48,7 +54,7 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 |---|---|
 | `meta/app` | general settings and class order |
 | `kelas/{id}` | class settings and student list |
-| `kelas/{id}/trx/{id}` | one transaction per document |
+| `kelas/{id}/trx/{id}` | one transaction per document. Fields: `t`, `n`, `w`, `m`, `f`, `to`, `note`, `d`, `p`, `h`, `i`, `by`, `ts`, and an optional `proof` (receipt link or file name, text up to 300 characters) |
 | `users/{uid}` | role and class for each treasurer account |
 
 ## Repo layout
@@ -57,21 +63,23 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 |---|---|
 | `index.html` | main page |
 | `style.css` | styling |
-| `app.js` | core logic: classes, transactions, hash chain |
+| `app.js` | core logic: classes, transactions, hash chain, public detail and Catatan screens, timestamp check |
 | `nav.js` | navigation and layout adjustments |
-| `home.js` | tiered home page, chart, history |
+| `home.js` | tiered home page, history table, search panel (`#psr`), chart |
 | `cloud.js` | Firebase login, per-class sync, treasurer account management |
 | `firebase.js` | Firebase config |
 | `sw.js` | service worker (network-first) |
 | `CNAME` | custom domain for GitHub Pages (do not delete) |
-| `explorer/` | Cash Explorer |
-| `data/` | public CSVs: ledger and class list |
+| `explorer/` | Cash Explorer, and `dcr.js` (public IDs and ledger export) |
+| `data/` | public CSVs: ledger, class list and public ID pool |
+| `anchors/` | daily OpenTimestamps manifests and proofs |
+| `.github/workflows/anchor.yml` | the daily anchoring job |
 
 ## Run your own
 
 1. Create a Firebase project and enable **Authentication** (Email/Password) and **Firestore**.
 2. Fill in the config in `firebase.js`, and replace the dev UID in `cloud.js` and in the Firestore rules.
-3. Publish the Firestore rules.
+3. Publish the Firestore rules. The transaction rule (`trxOk`) must list every field a treasurer may write, including the optional `proof`, otherwise saving a transaction with that field is rejected.
 4. Enable GitHub Pages from the `main` branch.
 5. Sign in as dev, then create classes and treasurer accounts with the **Bendahara** (Treasurer) button.
 
@@ -87,4 +95,5 @@ Account sign-up (`Enable create`) only needs to be on temporarily while creating
 ## Notes
 
 - After changing files, bump the cache version in `sw.js` (`treasury-vN`) so the changes are picked up.
-- Ledger export: the **Buat ledger.csv** button in Settings generates `data/ledger.csv`.
+- Ledger export: the **Buat ledger.csv** button in Settings generates `data/ledger.csv`. This is temporarily unavailable because `explorer/dcr.js` is incomplete (the file ends in the middle of `dlCsv`); until it is restored, update `data/ledger.csv` by hand.
+- Element ids: the public search panel uses `#psr`. `#sr` is the class view search results container in `app.js`, so do not reuse it for a full-screen overlay.
