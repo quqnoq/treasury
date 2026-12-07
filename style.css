@@ -100,3 +100,8 @@ button.bk2{background:none;color:var(--ac);padding:6px 2px;font-size:13px;font-w
 .pn button{padding:10px;font-size:13px}
 .pn button:disabled{opacity:.4;cursor:default}
 .hx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--ink);word-break:break-all}
+
+/* Kotak prodi: semua sama besar, nama lebih kecil dan selalu dua baris agar teks di bawahnya sejajar */
+.tiles{grid-auto-rows:1fr}
+.tiles.lvl-p .tile .nm{font-size:8px;line-height:1.15;min-height:2.3em;display:flex;align-items:center;justify-content:center;text-align:center}
+.tiles.lvl-p .tile .mu{font-size:9px;letter-spacing:-.01em}
