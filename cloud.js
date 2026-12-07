@@ -7,7 +7,7 @@ import { doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, orde
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const ADMIN_UID = "GjD1n9bQO6PnsBA4PHhSyq3zDWC2";
-const F = ["t", "n", "w", "m", "f", "to", "note", "d", "p", "h", "proof", "role"];
+const F = ["t", "n", "w", "m", "f", "to", "note", "d", "p", "h", "proof"];
 /* Kolom kelas yang boleh masuk ringkasan (terbaca semua bendahara).
    Jangan masukkan nama orang. Sesuaikan dengan nama kolom di app.js. */
 const PUB = ["id", "name", "p", "sem", "kl"];

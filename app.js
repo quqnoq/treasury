@@ -61,6 +61,8 @@ const IC={home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',bayar:'
 const TABS=[['home','Beranda'],['bayar','Bayar'],['blok','Blok'],['rekap','Rekap'],['set','Setelan']];
 
 /* ===== Layar publik: Detail transaksi (pemasukan) dan Catatan (pengeluaran) ===== */
+/* uid admin sama dengan di cloud.js; 'by' diisi server dan dipaksa aturan Firestore = auth.uid, jadi tidak bisa dipalsukan */
+const ADMIN_UID='GjD1n9bQO6PnsBA4PHhSyq3zDWC2';
 const allB=()=>{const a=[];S.classes.forEach(k=>k.tx.forEach(x=>a.push([k,x])));a.sort((p,q)=>new Date(p[1].d)-new Date(q[1].d));return a.map((z,i)=>({k:z[0],x:z[1],n:i+1}))};
 const wkt=(d,jam)=>{const t=new Date(d),a=t.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});return jam?a+', '+t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):a};
 const sh4=h=>h?h.slice(0,4)+'…'+h.slice(-4):'-';
@@ -99,7 +101,7 @@ async function pubHtml(){
   <div class="kv"><span>Merkle root</span><span class="hx">${sh4(root)}</span></div>
   <div class="kv"><span>Cakupan</span><span>${k.tx.length} transaksi kelas ini</span></div>
   <div class="kv"><span>Cap waktu</span><span id="cap">Memeriksa…</span></div>
-  <div class="kv"><span>Dicatat oleh</span><span>${x.role==='bendahara'?'Bendahara '+esc(k.name):x.role==='dev'?'Admin':'-'}</span></div></div></div>`}
+  <div class="kv"><span>Dicatat oleh</span><span>${x.by?(x.by===ADMIN_UID?'Admin':'Bendahara '+esc(k.name)):'-'}</span></div></div></div>`}
 
 /* Cap waktu: cocokkan transaksi dengan data/ledger.csv, lalu ledger dengan cap OpenTimestamps di anchors/ */
 const isoD=d=>{const t=new Date(d);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
@@ -262,10 +264,10 @@ $('app').addEventListener('click',async e=>{
   else if(act==='theme'){S.theme=id;applyTheme()}
   else if(act==='verify'){const v=await verify(c);msg=v<0?'Rantai valid. Semua hash cocok.':'Rantai rusak di blok #'+(v+1)}
   else if(act==='qk'){$('pn').value=c.tarif*(+id);$('pn').dispatchEvent(new Event('input',{bubbles:true}));return}
-  else if(act==='pay'){const m=c.members.find(x=>x.id===sel),n=parseInt(val('pn'))||0,w=Math.floor(n/c.tarif);if(!w){msg='Nominal belum cukup untuk 1 minggu ('+rp(c.tarif)+').'}else{c.tx.push({id:uid(),t:'in',n,w,m:m.id,f:m.w+1,to:m.w+w,note:'Iuran '+m.name+' ('+w+' mgg)',d:now,...(window.cloudRole?{role:window.cloudRole}:{})});m.w+=w;await rechain(c);sel=null;msg='Tercatat: '+w+' minggu untuk '+m.name}}
+  else if(act==='pay'){const m=c.members.find(x=>x.id===sel),n=parseInt(val('pn'))||0,w=Math.floor(n/c.tarif);if(!w){msg='Nominal belum cukup untuk 1 minggu ('+rp(c.tarif)+').'}else{c.tx.push({id:uid(),t:'in',n,w,m:m.id,f:m.w+1,to:m.w+w,note:'Iuran '+m.name+' ('+w+' mgg)',d:now});m.w+=w;await rechain(c);sel=null;msg='Tercatat: '+w+' minggu untuk '+m.name}}
   else if(act==='bulk'){val('bm').split('\n').forEach(l=>{const p=l.split(/[,;\t]/).map(s=>s.trim());if(p[0])c.members.push({id:uid(),name:p[0],nim:p[1]||'',w:0})})}
   else if(act==='delm'){if(armed!==id){armed=id;render();return}c.members=c.members.filter(x=>x.id!==id);armed=null}
-  else if(act==='addout'){const n=parseInt(val('en'));if(!n||n<=0){msg='Isi jumlah pengeluaran.'}else{c.tx.push({id:uid(),t:'out',n,note:val('ek')||'Pengeluaran',d:now,...(val('ep')?{proof:val('ep')}:{}),...(window.cloudRole?{role:window.cloudRole}:{})});await rechain(c);msg='Pengeluaran tersimpan.'}}
+  else if(act==='addout'){const n=parseInt(val('en'));if(!n||n<=0){msg='Isi jumlah pengeluaran.'}else{c.tx.push({id:uid(),t:'out',n,note:val('ek')||'Pengeluaran',d:now,...(val('ep')?{proof:val('ep')}:{})});await rechain(c);msg='Pengeluaran tersimpan.'}}
   else if(act==='deltx'){if(armed!==id){armed=id;render();return}const x=c.tx.find(t=>t.id===id);if(x&&x.m){const m=c.members.find(z=>z.id===x.m);if(m)m.w=Math.max(0,m.w-x.w)}c.tx=c.tx.filter(t=>t.id!==id);await rechain(c);armed=null;det=null;msg='Blok dihapus.'}
   else if(act==='setsave'){c.tarif=parseInt(val('st'))||c.tarif;c.pen=val('sp');c.start=val('ss')||c.start;msg='Pengaturan tersimpan.'}
   else if(act==='csv'){await dlf('rekap-'+c.name.replace(/\W+/g,'-')+'-bln'+per+'.csv',csvData(c));save();render();return}
