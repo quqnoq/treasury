@@ -79,12 +79,12 @@ function post(){
   const lock=(ic,nm,sub,v)=>`<div class="tile terkunci"><span class="av">${ic}</span><div class="nm">${nm}</div><div class="mu sm">${sub} · 🔒</div><div class="tv">${rpS(v)}</div></div>`;
   const empty=()=>admin&&!isB()?'<button class="tile e" data-act="newfocus"><div style="font-size:24px">+</div><div class="sm">Tambah</div></button>':'<div class="tile e"><div class="sm">Belum tersedia</div></div>';
   let T='',title,tip;
-  if(!nav.p){title='Prodi';P.forEach(p=>{const a=S.classes.filter(k=>k.p===p);T+=tile('navp',p,ini(p),esc(p),a.length+' kelas · '+mem(a)+' mhs',bal(a))});for(let i=P.length;i<8;i++)T+=empty();tip='Ketuk prodi untuk memilih semester.'}
+  if(!nav.p){title='Prodi';P.forEach(p=>{const a=S.classes.filter(k=>k.p===p);T+=tile('navp',p,ini(p),esc(p),a.length+' kelas · '+mem(a)+' mhs',bal(a))});for(let i=P.length;i<8;i++)T+=empty();tip=''}
   else if(!nav.s){title=esc(nav.p);for(let i=1;i<=8;i++){const a=S.classes.filter(k=>k.p===nav.p&&k.sem===i);T+=tile('navs',i,i,'Semester '+i,a.length+' kelas · '+mem(a)+' mhs',bal(a))}tip='Ketuk semester untuk memilih kelas.'}
   else{title=esc(nav.p)+' · Semester '+nav.s;const a=ks.slice().sort((x,y)=>x.kl<y.kl?-1:1);a.forEach(k=>{if(k.ro)T+=lock(ini(k.kl),esc(kn(k.kl)),km(k)+' mhs',kb(k));else T+=tile(admin?'open':'mhsclass',k.id,ini(k.kl),esc(kn(k.kl)),km(k)+' mhs',kb(k))});for(let i=a.length;i<4;i++)T+=empty();tip=isB()?'Hanya kelasmu yang bisa dibuka. Kelas lain terkunci.':admin?'Mode admin aktif. Ketuk kelas untuk mengelola.':'Ketuk kelasmu untuk bayar iuran.'}
   t.innerHTML=T;
   h2.innerHTML=(nav.p?'<button class="g" data-act="navup" style="margin-right:8px">‹</button>':'')+title;
-  if(hint)hint.textContent=tip;
+  if(hint){hint.textContent=tip;hint.style.display=tip?'':'none'}
   t.className='tiles'+(nav.p?'':' lvl-p');
   const fl=document.querySelector('#app .flow span');
   if(fl){fl.innerHTML='Prodi <b>'+P.length+'/8</b> · Kelas <b>'+S.classes.length+'</b> · Mahasiswa <b>'+mem(S.classes)+'</b>';
