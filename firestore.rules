@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.uid == 'GjD1n9bQO6PnsBA4PHhSyq3zDWC2';
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isTreasurer() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'bendahara'
+        && get(userPath(request.auth.uid)).data.keys().hasAll(['kelas']);
+    }
+
+    function managesClass(classId) {
+      return isTreasurer()
+        && get(userPath(request.auth.uid)).data.kelas == classId;
+    }
+
+    function validClassDocument() {
+      return request.resource.data.keys().hasOnly(['json', 'updated'])
+        && request.resource.data.keys().hasAll(['json', 'updated'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() <= 700000
+        && request.resource.data.updated is number;
+    }
+
+    function optionalString(data, field, maxLength) {
+      return !data.keys().hasAny([field])
+        || (data[field] is string && data[field].size() <= maxLength);
+    }
+
+    function validTransaction() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'i', 't', 'n', 'w', 'm', 'f', 'to', 'note', 'd', 'p', 'h',
+          'proof', 'by', 'ts'
+        ])
+        && data.keys().hasAll(['i', 't', 'n', 'd', 'by', 'ts'])
+        && data.i is int && data.i >= 0 && data.i <= 1000000
+        && data.t in ['in', 'out']
+        && data.n is int && data.n > 0 && data.n <= 1000000000
+        && data.d is string && data.d.size() <= 40
+        && data.by == request.auth.uid
+        && data.ts == request.time
+        && optionalString(data, 'm', 100)
+        && optionalString(data, 'note', 500)
+        && optionalString(data, 'p', 128)
+        && optionalString(data, 'h', 128)
+        && optionalString(data, 'proof', 2000)
+        && (!data.keys().hasAny(['w']) || (data.w is int && data.w >= 0 && data.w <= 10000))
+        && (!data.keys().hasAny(['f']) || (data.f is int && data.f >= 0 && data.f <= 100000))
+        && (!data.keys().hasAny(['to']) || (data.to is int && data.to >= 0 && data.to <= 100000));
+    }
+
+    // Application settings are private to the administrator. The public UI is
+    // served from static files; no anonymous Firestore access is required.
+    match /meta/app {
+      allow get, list, create, update, delete: if isAdmin();
+    }
+
+    // Treasurer accounts can read the class summary, but cannot modify it.
+    match /meta/ringkasan {
+      allow get: if isAdmin() || isTreasurer();
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // Account roles are provisioned by the administrator only. Users may read
+    // their own role document; only the administrator may enumerate accounts.
+    match /users/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['role', 'kelas', 'nama', 'email', 'at'])
+        && request.resource.data.keys().hasAll(['role', 'kelas', 'nama', 'email', 'at'])
+        && request.resource.data.role == 'bendahara'
+        && request.resource.data.kelas is string
+        && request.resource.data.kelas.size() <= 100
+        && request.resource.data.nama is string
+        && request.resource.data.nama.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.at is number;
+      allow delete: if isAdmin();
+    }
+
+    match /kelas/{classId} {
+      allow get, list: if isAdmin() || managesClass(classId);
+      // Class JSON contains the roster and private contact/identity data.
+      // Keep it restricted to the administrator and that class's treasurer.
+      allow create, update: if (isAdmin() || managesClass(classId))
+        && validClassDocument();
+      allow delete: if isAdmin();
+
+      match /trx/{transactionId} {
+        allow get, list: if isAdmin() || managesClass(classId);
+        // Treasurers may append records only. Existing records are immutable
+        // to them; the administrator can correct or remove records.
+        allow create: if isAdmin() || (managesClass(classId) && validTransaction());
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Legacy storage and all paths not explicitly listed above remain denied.
+    match /kas/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
