@@ -194,7 +194,7 @@ function menu(){
     if(!b){o.remove();return}
     const m=b.dataset.m;o.remove();
     if(m==='home'){const x=document.querySelector('#app .brand');if(x)x.click()}
-    else if(m==='cls'){const x=document.querySelector('#app [data-act="home"]');if(x)x.click()}
+    else if(m==='cls'){const x=document.querySelector('#app .brand');if(x)x.click()}
     else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();render()}
     else if(m==='mgr'&&mg)mg.click();
     else if(m==='cloud'&&cb)cb.click();

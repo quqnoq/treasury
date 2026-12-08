@@ -146,7 +146,7 @@ async function render(){
     (admin?`<h2>Pulihkan backup</h2><div class="card"><input id="rf" type="file" accept=".json"></div>`:'')+`</div>`+
     (login?`<div class="ov" data-act="closelogin"></div><div class="sheet"><div class="nm" style="font-size:18px">${S.pin?'Masuk admin':'Buat PIN admin'}</div><div class="mu" style="margin:4px 0 8px">${S.pin?'Masukkan PIN bendahara.':'PIN pertama ini dipakai untuk masuk admin (minimal 4 angka).'}</div><input id="lp" type="password" inputmode="numeric" placeholder="PIN">${S.pin?'':'<input id="lp2" type="password" inputmode="numeric" placeholder="Ulangi PIN">'}<div class="row" style="margin-top:8px"><button class="g" data-act="closelogin">Batal</button><button data-act="dologin" style="flex:1">${S.pin?'Masuk':'Simpan PIN dan masuk'}</button></div></div>`:'');
   }else if(view==='mhs'){
-    h=`<div class="hd"><div class="top"><div class="brand">${LOGO}Bayar iuran</div><button class="hb" data-act="home">Kembali</button></div><div class="sub" style="margin-top:6px">Pilih kelas dan namamu, lalu scan QRIS kelas.</div></div><div class="pad">`;
+    h=`<div class="hd lengket"><div class="top"><div class="brand">${LOGO}Treasury</div></div><div class="sub" style="margin-top:6px">Pilih kelas dan namamu, lalu scan QRIS kelas.</div></div><div class="pad">`;
     if(!mhs){h+=(S.classes.length?S.classes.map(k=>`<button class="m row full" data-act="mhsclass" data-id="${k.id}" style="background:var(--sf);color:var(--ink);text-align:left"><span class="av">${ini(k.name)}</span><span class="nm">${esc(k.name)}</span></button>`).join(''):'<div class="empty">Belum ada kelas di perangkat ini.</div>')}
     else{const k=S.classes.find(x=>x.id===mhs.c);
       if(!mhs.m){h+=`<div class="card"><div class="nm">${esc(k.name)}</div><div class="mu">Dana kelas ${rp(sum(k,'in')-sum(k,'out'))}</div><input id="sq" placeholder="Masukkan NIM atau nama" value="${esc(q)}"><div id="sl"></div></div>`}
@@ -154,7 +154,7 @@ async function render(){
     h+='</div>';
   }else{
     const inn=sum(c,'in'),out=sum(c,'out');
-    h=`<div class="hd"><div class="top"><div class="brand">${LOGO}<div><div style="line-height:1.1">Treasury</div><div class="sub" style="font-weight:400">${esc(c.name)} · ${rp(c.tarif)}/minggu</div></div></div><button class="hb" data-act="home">Ganti kelas</button></div>${tab==='home'&&!det?'<input id="srch" class="srch" placeholder="Cari ID atau keterangan">':''}</div><div class="pad">`;
+    h=`<div class="hd lengket"><div class="top"><div class="brand">${LOGO}Treasury</div></div>${tab==='home'&&!det?'<input id="srch" class="srch" placeholder="Cari ID atau keterangan">':''}</div><div class="pad">`;
     if(det&&det.k==='tx'){
       const i=c.tx.findIndex(x=>x.id===det.id),x=c.tx[i];
       if(!x){det=null}else{const m=c.members.find(z=>z.id===x.m);
