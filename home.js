@@ -177,11 +177,11 @@ window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{cons
 /* ===== Header kartu putih (desain B) ===== */
 function hmini(all){
   const pts=series(all,'trx'),f0=sod(new Date(all[0].d).getTime())-D,f1=Math.max(Date.now(),new Date(all[all.length-1].d).getTime());
-  const W=190,H=96,L=6,R=6,T=8,B=24;
-  let hi=0;pts.forEach(p=>{hi=Math.max(hi,p[1])});if(hi<=0)hi=1;
-  const X=t=>(L+(t-f0)/(f1-f0)*(W-L-R)).toFixed(1),Y=v=>(T+(hi-v)/hi*(H-T-B)).toFixed(1);
+  const W=190,H=150,L=6,R=6,T=8,B=24;
+  let hi=0,lo=0;pts.forEach(p=>{hi=Math.max(hi,p[1]);lo=Math.min(lo,p[1])});if(hi<=lo)hi=lo+1;
+  const X=t=>(L+(t-f0)/(f1-f0)*(W-L-R)).toFixed(1),Y=v=>(T+(hi-v)/(hi-lo)*(H-T-B)).toFixed(1);
   const d=stepD(pts,f0,f1,X,Y);
-  let g='';[0,hi/2,hi].forEach(v=>{g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(128,128,128,.3)"/>'});
+  let g='';[lo,(lo+hi)/2,hi].forEach(v=>{g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(128,128,128,.3)"/>'});
   return '<svg class="hrg" viewBox="0 0 '+W+' '+H+'">'+g
     +'<path d="'+d+'V'+Y(0)+'H'+X(f0)+'Z" fill="#66cc6e"/>'
     +'<path d="'+d+'" fill="none" stroke="#2f9e44" stroke-width="1.6"/>'
@@ -329,7 +329,7 @@ sty.textContent='.brand{cursor:pointer}'
 +'.hrv{margin-top:2px;white-space:nowrap}.hrv span{font-size:16px;font-weight:600;margin-right:3px}.hrv b{font-size:34px;line-height:1.1}'
 +'.hru{font-size:17px;font-weight:600;margin-top:4px}'
 +'.hrx{font-size:12px;opacity:.65;margin-top:2px;line-height:1.35}'
-+'.hrg{width:46%;max-width:210px;flex:none}'
++'.hrg{width:46%;max-width:210px;flex:none;align-self:flex-end}'
 +'.hrf{margin-top:12px;padding-top:10px;border-top:1px solid rgba(128,128,128,.25);font-size:14px;opacity:.75}'
 /* grafik saldo */
 +'.dcw{padding:14px 14px 12px}'
@@ -411,8 +411,16 @@ document.getElementById('app').addEventListener('click',e=>{
   if(e.target.closest('.hamb'))menu();
   else if(e.target.closest('.srbtn'))opensr();
 });
+function post2(){
+  if(view!=='main'||tab!=='home'||det)return;
+  const c=cls();if(!c)return;
+  const card=[...document.querySelectorAll('#app .card')].find(d=>{const b=d.querySelector(':scope > .row > b');return b&&b.textContent==='Saldo dari waktu ke waktu'});
+  if(!card)return;
+  card.id='dcw';card.classList.add('dcw');card.innerHTML='';
+  dcInit(c.tx.slice().sort((a,b)=>new Date(a.d)-new Date(b.d)));
+}
 const _r=render;
-render=async function(){mig();await _r.apply(this,arguments);try{post()}catch(e){console.error(e)}try{bar()}catch(e){console.error(e)}try{if(sopen)rs()}catch(e){console.error(e)}
+render=async function(){mig();await _r.apply(this,arguments);try{post()}catch(e){console.error(e)}try{post2()}catch(e){console.error(e)}try{bar()}catch(e){console.error(e)}try{if(sopen)rs()}catch(e){console.error(e)}
   if(!document.getElementById('dcw')&&cz.fs){cz.fs=false;document.body.style.overflow=''}};
 render();
 })();
