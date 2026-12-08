@@ -2,9 +2,7 @@
   var app = document.getElementById('app');
   if (!app || typeof render !== 'function') return;
 
-  var ST = {};
-  var MS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  var pend = {};
+  function z(n) { return (n < 10 ? '0' : '') + n; }
 
   // ===== ID publik + ekspor ledger.csv (khusus admin) =====
   var POOL = null, poolP = null, LAST = '';
@@ -46,27 +44,31 @@
   }
   function dstr(d) {
     var t = new Date(d);
-    return t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate());
+    return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
   }
   function cell(s) {
     s = String(s == null ? '' : s);
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  // Format: date,pid,type,amount,description,proof
   function buildCsv() {
     var rows = [], noM = 0;
     S.classes.forEach(function (c) {
-      var ks = kodes(c), fb = ks.length === 1 ? ks[0] : normK(c.name), mm = {};
+      var mm = {};
       c.members.forEach(function (m) { mm[m.id] = m; });
       c.tx.forEach(function (x) {
-        var isIn = x.t === 'in', m = x.m ? mm[x.m] : null, desc, kl;
-        if (isIn) { desc = (m && m.pid) || ''; if (!desc) noM++; kl = normK(m && m.k) || fb; }
-        else { desc = x.note || 'Pengeluaran'; kl = fb; }
-        rows.push({ d: new Date(x.d), l: [dstr(x.d), kl, isIn ? 'in' : 'out', x.n, desc, isIn ? '' : (x.proof || '')].map(cell).join(',') });
+        var isIn = x.t === 'in', m = x.m ? mm[x.m] : null, pid = '', desc = '';
+        if (isIn) { pid = (m && m.pid) || ''; if (!pid) noM++; }
+        else desc = x.note || 'Pengeluaran';
+        rows.push({
+          d: new Date(x.d),
+          l: [dstr(x.d), pid, isIn ? 'in' : 'out', x.n, desc, isIn ? '' : (x.proof || '')].map(cell).join(',')
+        });
       });
     });
     rows.sort(function (a, b) { return a.d - b.d; });
     return {
-      csv: ['date,class,type,amount,description,proof'].concat(rows.map(function (r) { return r.l; })).join('\n') + '\n',
+      csv: ['date,pid,type,amount,description,proof'].concat(rows.map(function (r) { return r.l; })).join('\n') + '\n',
       n: rows.length, noM: noM
     };
   }
@@ -105,4 +107,42 @@
     if (!LAST) return;
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([LAST], { type: 'text/csv;charset=utf-8' }));
-    a.download
+    a.download = 'ledger.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    expMsg('Diunduh.');
+  }
+
+  // ===== Panel di layar Setelan (khusus dev) =====
+  function isDev() { return document.body.classList.contains('role-dev'); }
+  function onSettings() {
+    var hs = app.querySelectorAll('h1,h2,h3,header,.ttl,.title');
+    for (var i = 0; i < hs.length; i++) {
+      if (hs[i].textContent.trim() === 'Setelan') return true;
+    }
+    return false;
+  }
+  function mount() {
+    if (document.getElementById('dcr-exp')) return;
+    if (!isDev() || !onSettings()) return;
+    var box = document.createElement('div');
+    box.id = 'dcr-exp';
+    box.style.cssText = 'border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:12px;margin:12px 0';
+    box.innerHTML =
+      '<b>Ekspor ledger.csv</b>' +
+      '<div style="font-size:12px;opacity:.75;margin:4px 0 8px">Membuat ID untuk mahasiswa yang belum punya, lalu menyusun data/ledger.csv.</div>' +
+      '<button type="button" id="dcr-exp-go">Buat ledger.csv</button>' +
+      '<div id="dcr-exp-msg" style="font-size:12px;margin-top:8px"></div>' +
+      '<div id="dcr-exp-out" style="display:none;margin-top:8px">' +
+      '<textarea id="dcr-exp-ta" readonly rows="6" style="width:100%;font:12px ui-monospace,Menlo,monospace"></textarea>' +
+      '<div style="margin-top:6px"><button type="button" id="dcr-exp-cp">Salin</button> ' +
+      '<button type="button" id="dcr-exp-dl">Unduh</button></div></div>';
+    app.appendChild(box);
+    document.getElementById('dcr-exp-go').addEventListener('click', doExport);
+    document.getElementById('dcr-exp-cp').addEventListener('click', copyCsv);
+    document.getElementById('dcr-exp-dl').addEventListener('click', dlCsv);
+  }
+  new MutationObserver(mount).observe(app, { childList: true, subtree: true });
+  mount();
+})();
