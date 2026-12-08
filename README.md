@@ -1,15 +1,15 @@
 # Treasury
 
-An open and transparent class treasury. Every income, expense, and balance is public, without exposing student identities.
+An open and transparent class treasury. Every income, expense, and balance is public, and student names are never published.
 
 Site: https://www.kastreasury.my.id
 
 ## Features
 
 - **Public home page**: total funds across all programs, program tiles, and a transaction history table. Students appear as random IDs.
-- **History table**: columns Date, ID, Class, Amount and Age. Switch between Transaksi, Hari, Minggu and Bulan (grouped totals), choose 10, 25 or 50 rows per page, and page through with Terbaru, Lebih baru, Lebih lama and Terlama.
+- **History table**: columns Date, ID, Amount and Age. Switch between Transaksi, Hari, Minggu and Bulan (grouped totals), choose 10, 25 or 50 rows per page, and page through with Terbaru, Lebih baru, Lebih lama and Terlama.
 - **Transaction detail**: tap an income row to see its hash, the previous hash, a "Hash valid" badge recomputed from the class chain, previous and next transaction buttons, and a **Bukti keaslian** card (Merkle root, timestamp status, who recorded it).
-- **Catatan (expense note)**: tap "Catatan" on an expense row to see the description, amount, class, date and the receipt (**Bukti nota**).
+- **Catatan (expense note)**: tap "Catatan" on an expense row to see the description, amount, date and the receipt (**Bukti nota**).
 - **Search**: the search icon finds transactions across all classes by ID or description, and opens the same detail screens.
 - **Tiered navigation**: program, semester, then class (up to 8 programs, 4 classes per semester).
 - **SHA-256 block chain**: each transaction contains the hash of the previous one. If data is changed outside the app, the broken chain is detected.
@@ -31,6 +31,11 @@ Format `SI SEM1 A1 S`:
 | `A1` | class name |
 | `S` / `M` | day / night shift |
 
+## Privacy
+
+- Each student is represented by a random public ID. The file that maps IDs to real names stays private and is never committed to this repo.
+- IDs are pseudonyms, not full anonymity. Dates and amounts are public, so someone who already knows when a student paid can link that payment to the ID. Keep descriptions free of names.
+
 ## Roles and security
 
 The site is static (GitHub Pages). Data lives in Firebase, and access is enforced by **Firestore rules on the server**, not by the interface.
@@ -46,7 +51,7 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 - A leaked treasurer account only affects that treasurer's class, and can only add entries.
 - An account that signs up on its own, without a role, has no access to data.
 - The Firebase config in the code is not a secret. Security comes from the Firestore rules.
-- Do not put real student names, PINs, or secret keys in a public repo.
+- Do not put real student names, student numbers, PINs, or secret keys in a public repo.
 
 ## Data structure (Firestore)
 
@@ -56,6 +61,14 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 | `kelas/{id}` | class settings and student list |
 | `kelas/{id}/trx/{id}` | one transaction per document. Fields: `t`, `n`, `w`, `m`, `f`, `to`, `note`, `d`, `p`, `h`, `i`, `by`, `ts`, and an optional `proof` (receipt link or file name, text up to 300 characters) |
 | `users/{uid}` | role and class for each treasurer account |
+
+## Public data (`data/`)
+
+| File | Contents |
+|---|---|
+| `ledger.csv` | columns `date,pid,type,amount,description,proof` |
+| `classes.csv` | class list |
+| `id_publik.csv` | public ID pool |
 
 ## Repo layout
 
