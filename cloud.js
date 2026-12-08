@@ -86,6 +86,16 @@ const keepLocal = c => {
 };
 const saveLocal = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
 
+/* bersihkan nama dari memori dan localStorage saat tidak login */
+function scrub() {
+  try {
+    S.classes.forEach(c => (c.members || []).forEach(m => {
+      m.name = m.pid || String(m.id).slice(0, 8).toUpperCase();
+    }));
+    saveLocal();
+  } catch (e) { console.error(e); }
+}
+
 async function loadTx(k) {
   const s = await getDocs(query(collection(db, "kelas", k, "trx"), orderBy("i")));
   const a = [];
@@ -240,8 +250,10 @@ onAuthStateChanged(auth, async user => {
   document.body.classList.remove("role-dev", "role-bendahara");
   if (!user) {
     role = null; mine = null; window.cloudRole = null; window.cloudMine = null;
+    scrub();
     setStatus("Masuk");
     mgr.style.display = "none";
+    render();
     return;
   }
   try {
@@ -278,6 +290,7 @@ onAuthStateChanged(auth, async user => {
 btn.onclick = () => {
   if (auth.currentUser) {
     signOut(auth).then(() => {
+      scrub();
       admin = false; S.cur = null; view = "pick"; det = null; sel = null; render();
     });
   } else ask();
