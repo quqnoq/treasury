@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091440">
+<title>Privasi - Kas Treasury</title>
+<meta name="description" content="Data apa yang tampil publik di Kas Treasury, dan data apa yang tetap privat.">
+<style>:root{--bg:#f5f6fa;--sf:#fff;--ink:#0d1636;--mu:#5d678a;--ln:#e0e4f0;--ac:#2563eb;color-scheme:light}@media(prefers-color-scheme:dark){:root{--bg:#0a1030;--sf:#111a42;--ink:#eef1ff;--mu:#9aa5d1;--ln:#222d60;--ac:#6c9bff;color-scheme:dark}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}main{max-width:640px;margin:0 auto;padding:16px 16px 48px}h1{font-size:22px;margin:12px 0 4px}h2{font-size:17px;margin:24px 0 6px}p,li{margin:6px 0}ul{padding-left:20px}a{color:var(--ac)}.mu{color:var(--mu);font-size:14px}.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:4px 14px 10px;margin-top:14px}</style>
+</head><body><main>
+<p><a href="../index.html">← Kembali ke Kas Treasury</a></p>
+<h1>Privasi</h1>
+<p class="mu">Kas Treasury membuka data kas, bukan nama mahasiswa.</p>
+
+<h2>Yang tampil publik</h2>
+<div class="card">
+<ul>
+<li>Tanggal, jumlah, dan jenis transaksi (masuk atau keluar).</li>
+<li>ID acak mahasiswa untuk setiap iuran.</li>
+<li>Keterangan pengeluaran dan tautan atau nama berkas buktinya.</li>
+<li>Nama kelas dan saldo.</li>
+</ul>
+</div>
+
+<h2>Yang tetap privat</h2>
+<div class="card">
+<ul>
+<li>Nama dan NPM mahasiswa. Pemetaan ID ke nama hanya dipegang bendahara dan tidak disimpan di repo publik.</li>
+<li>Akun dan kata sandi bendahara. Pengunjung tanpa peran tidak bisa membaca basis data.</li>
+</ul>
+</div>
+
+<h2>ID bukan anonimitas penuh</h2>
+<div class="card">
+<p>ID melindungi nama, tetapi tanggal dan jumlah bayar tetap terlihat. Orang yang sudah tahu kapan seorang mahasiswa membayar bisa mencocokkannya dengan ID tersebut. Karena itu keterangan transaksi tidak boleh memuat nama orang.</p>
+<p>Kalau kamu keberatan IDmu terhubung dengan pembayaranmu, bicarakan dengan bendahara kelas.</p>
+</div>
+
+<h2>Layanan pihak ketiga</h2>
+<div class="card">
+<ul>
+<li><b>GitHub Pages</b> menyajikan situs dan data publik.</li>
+<li><b>Firebase</b> (Google) menyimpan data per kelas dan akun bendahara.</li>
+<li><b>open.er-api.com</b> dipanggil untuk kurs dolar, dan <b>GitHub API</b> untuk daftar cap waktu. Penyedia layanan itu bisa melihat alamat IP perangkatmu, seperti pada situs web biasa.</li>
+</ul>
+<p>Pengaturan aplikasi (tema, data lokal) disimpan di peramban perangkatmu sendiri.</p>
+</div>
+
+<p class="mu" style="margin-top:20px">Pertanyaan soal data? Hubungi bendahara kelas atau admin.</p>
+</main></body></html>
