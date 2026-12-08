@@ -1,7 +1,7 @@
 {
-  "name": "Treasury",
-  "short_name": "Treasury",
-  "description": "Iuran mingguan banyak kelas dengan blok berantai hash.",
+  "name": "Kas Treasury",
+  "short_name": "Kas Treasury",
+  "description": "Web transparansi kas kelas mahasiswa: iuran mingguan banyak kelas yang terbuka dan bisa diverifikasi, dengan blok berantai hash.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
