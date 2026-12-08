@@ -187,14 +187,13 @@ function menu(){
   const old=document.getElementById('hm');if(old){old.remove();return}
   const cbs=document.querySelectorAll('.cloudbtn'),cb=cbs[0],mg=cbs[1],th=S.theme||'light',o=document.createElement('div');o.id='hm';
   const lg=!!window.cloudRole,stt=/^(Tersimpan|Gagal)/.test(window.cloudStatus||'')?window.cloudStatus:'';
-  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">Beranda</button>'+(S.cur?'<button data-m="cls">Ganti kelas</button>':'')+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">Akun bendahara</button>':'')+'<div class="hml">Tema</div><div class="hmt">'+[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?'Keluar':'Masuk')+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
+  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">Beranda</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">Akun bendahara</button>':'')+'<div class="hml">Tema</div><div class="hmt">'+[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?'Keluar':'Masuk')+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
   document.body.appendChild(o);
   o.addEventListener('click',e=>{
     const b=e.target.closest('[data-m]');
     if(!b){o.remove();return}
     const m=b.dataset.m;o.remove();
     if(m==='home'){const x=document.querySelector('#app .brand');if(x)x.click()}
-    else if(m==='cls'){const x=document.querySelector('#app .brand');if(x)x.click()}
     else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();render()}
     else if(m==='mgr'&&mg)mg.click();
     else if(m==='cloud'&&cb)cb.click();
