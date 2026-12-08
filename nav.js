@@ -172,7 +172,7 @@
     }
 
     var s = app.querySelector('#srch');
-    if (s) s.placeholder = 'Cari nama, NIM, atau keterangan';
+    if (s) s.placeholder = 'Cari ID atau keterangan';
 
     app.querySelectorAll('.kv').forEach(function (r) {
       var l = r.firstElementChild;
