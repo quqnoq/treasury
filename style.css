@@ -64,7 +64,15 @@ img.q{max-width:100%;border-radius:12px;display:block;margin:10px auto}.empty{te
 
 /* ===== Desain baru: total dana, tabel riwayat, layar detail ===== */
 .bal{font-size:44px;line-height:1.05;margin:4px 0 4px}
-.bal .cur{font-size:.36em;margin-right:2px}
+.bal .cur{font-size:.5em;margin-right:2px}
+/* Ringkasan total dana: latar polos, bar atas tetap biru */
+.hd.terang{background:var(--sf);color:var(--ink);border-bottom:1px solid var(--ln)}
+.hd.terang .top{background:var(--hd)!important;color:var(--hx)}
+.hd.terang .sub,.hd.terang .usd,.hd.terang .flow,.tglk{color:var(--mu)}
+.hd.terang .flow b{color:var(--ink)}
+.hd.terang .bal{font-size:clamp(24px,8vw,32px);line-height:1.15;white-space:nowrap}
+.hd.terang .usd{margin:0}
+.tglk{font-size:12px;margin:0 0 10px}
 .tiles.lvl-p .tile .nm{text-transform:uppercase;font-size:9px;font-weight:700;letter-spacing:.02em}
 
 .htabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin:0 0 4px}
@@ -105,3 +113,7 @@ button.bk2{background:none;color:var(--ac);padding:6px 2px;font-size:13px;font-w
 .tiles{grid-auto-rows:1fr}
 .tiles.lvl-p .tile .nm{font-size:8px;line-height:1.15;min-height:2.3em;display:flex;align-items:center;justify-content:center;text-align:center}
 .tiles.lvl-p .tile .mu{font-size:9px;letter-spacing:-.01em}
+
+/* Saldo besar di kotak prodi: huruf mengecil agar tidak keluar kotak */
+.tile{container-type:inline-size}
+.tile .tv{font-size:min(10.5px,11.5cqw);white-space:nowrap}
