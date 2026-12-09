@@ -19,9 +19,12 @@ const key = x => JSON.stringify([x.seq, x.id, x.judul, x.kat, x.by, x.y, x.n, tm
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
 let role = null, mine = null, run = null, seal = [], myb = null, ready = false, sealing = false, note = "", okc = null, unsubs = [];
 
-const it = x => `<div class="vi"><div class="vh"><b style="flex:1">#${x.seq} · ${E(x.kat)}</b><span class="vk">${E(x.hash.slice(0, 4))}…${E(x.hash.slice(-4))} ${x.btc ? LK : CL}</span></div>
+/* bukti timestamp Bitcoin (OpenTimestamps) ditulis Worker ke field `ots` (string JSON); tidak ikut dalam hash rantai */
+const ots = x => { try { return x.ots ? JSON.parse(x.ots) : null; } catch (e) { return null; } };
+const otsTxt = x => { const o = ots(x); return !o ? "belum dicap" : o.hash !== x.hash ? "bukti tidak cocok" : o.st === "ok" ? "terkunci di Bitcoin" : "menunggu blok Bitcoin"; };
+const it = x => { const o = ots(x), ok = !!(o && o.st === "ok" && o.hash === x.hash); return `<div class="vi"><div class="vh"><b style="flex:1">#${x.seq} · ${E(x.kat)}</b><span class="vk">${E(x.hash.slice(0, 4))}…${E(x.hash.slice(-4))} ${ok ? LK : CL}</span></div>
 <div class="${x.status === "lolos" ? "vo" : "vn"}">${x.status === "lolos" ? "✓ Lolos" : "✕ Ditolak"} · ${x.y}/${x.tot || N()} · ${R(x.sealed)}</div>
-<div class="vm">voting ke-${x.seq}<br>judul: ${E(x.judul)}<br>waktu: ${F(tm(x))}<br>hash: ${E(x.hash)}<br>sebelumnya: ${E(x.prev)}<br>pengaju: ${E(x.nama)} · bitcoin: ${x.btc ? "terkunci" : "menunggu"}</div></div>`;
+<div class="vm">voting ke-${x.seq}<br>judul: ${E(x.judul)}<br>waktu: ${F(tm(x))}<br>hash: ${E(x.hash)}<br>sebelumnya: ${E(x.prev)}<br>pengaju: ${E(x.nama)} · bitcoin: ${otsTxt(x)}${ok ? ` · <a href="#" data-a="o" data-id="${E(x.id)}">unduh .ots</a>` : ""}</div></div>`; };
 
 function draw() {
   const kv = root.querySelector("#vj"), keep = kv ? kv.value : "";
@@ -64,6 +67,14 @@ async function verify() {
     if (await sha(a[i].prev + key(a[i])) !== a[i].hash || (i && (a[i].prev !== a[i - 1].hash || a[i].seq !== a[i - 1].seq + 1))) { okc = false; break; }
   }
   draw();
+}
+
+function dl(id) {
+  const x = seal.find(s => s.id === id), o = x && ots(x);
+  if (!o || !o.file) return;
+  const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(o.file), c => c.charCodeAt(0))], { type: "application/octet-stream" }));
+  const a = document.createElement("a"); a.href = u; a.download = "voting-" + x.seq + ".ots"; a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1e3);
 }
 
 async function cast(v) {
@@ -112,7 +123,7 @@ function mount() {
 new MutationObserver(mount).observe(app, { childList: true, subtree: true });
 root.addEventListener("click", e => {
   const b = e.target.closest("[data-a]");
-  if (b) { ({ y: () => cast(true), n: () => cast(false), p: propose, v: verify })[b.dataset.a](); return; }
+  if (b) { e.preventDefault(); ({ y: () => cast(true), n: () => cast(false), p: propose, v: verify, o: () => dl(b.dataset.id) })[b.dataset.a](); return; }
   if (e.target.closest("#voting > .vh, #voting > .vs")) root.classList.toggle("on");
 });
 setInterval(() => { if (!root.contains(document.activeElement)) draw(); }, 30000);
