@@ -7,10 +7,13 @@
 #voting .vb{display:none}
 #voting.on .vb{display:block}
 #voting .vi{border-top:1px solid var(--ln);margin-top:12px;padding-top:10px}
+#voting .vi>b{display:block}
 #voting .vk{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--mu);display:flex;gap:6px;align-items:center}
 #voting .vm{margin-top:6px;font:11.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--mu);word-break:break-all}
 #voting .vo{color:var(--ok);font-weight:650;font-size:13px}
 #voting .vn{color:var(--bad);font-weight:650;font-size:13px}
+#voting .vf{display:grid;gap:8px}
+#voting .vbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #voting i{display:flex;font-style:normal}
 #voting .vc{color:var(--mu)}
 #voting .vl{color:var(--ok)}
