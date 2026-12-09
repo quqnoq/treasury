@@ -1,31 +1,121 @@
-(function(){
-const root=document.getElementById("voting"),app=document.getElementById("app");if(!root||!app)return;
-root.className="card";
-const P0="0".repeat(64),F=t=>new Date(t).toLocaleString("id-ID"),
-E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
-R=t=>{const s=(Date.now()-t)/1e3;return s<60?"baru saja":s<3600?(s/60|0)+" mnt":s<86400?(s/3600|0)+" jam":(s/86400|0)+" hari"},
-I=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${d}</svg>`,
-CL=`<i class="vc">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}</i>`,
-LK=`<i class="vl">${I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}</i>`,
-TK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/></svg>';
-let list=[];
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
-const it=x=>`<div class="vi"><div class="vh"><b style="flex:1">#${x.i} · ${E(x.kat)}</b><span class="vk">${x.h.slice(0,4)}…${x.h.slice(-4)} ${x.btc?LK:CL}</span></div>
-<div class="${x.y>=5?"vo":"vn"}">${x.y>=5?"✓ Lolos":"✕ Ditolak"} · ${x.y}/8 · ${R(x.t)}</div>
-<div class="vm">waktu: ${F(x.t)}<br>hash: ${x.h}<br>sebelumnya: ${x.p}<br>pengaju: ${E(x.by)} · bitcoin: ${x.btc?"terkunci ("+F(x.btc)+")":"menunggu"}</div></div>`;
-function draw(){
- const l=list[list.length-1];
- root.innerHTML=`<div class="vh"><h3>${TK}Voting</h3><span class="vx">⌄</span></div>
-<div class="vs">${l?`#${list.length} · ${E(l.kat)} · ${l.y>=5?"✓ Lolos":"✕ Ditolak"} ${l.y}/8 · ${R(l.t)}`:"Belum ada voting."}</div>
-<div class="vb">${l?list.slice(-5).reverse().map(it).join(""):'<div class="vi vm">Riwayat dan hash muncul di sini setelah ada voting.</div>'}</div>`;
+import { auth, db } from "../firebase.js";
+import { collection, doc, addDoc, getDoc, onSnapshot, query, where, orderBy, limit, writeBatch, increment, serverTimestamp, updateDoc }
+  from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const root = document.getElementById("voting"), app = document.getElementById("app");
+if (root && app) {
+root.className = "card";
+const V = collection(db, "votes"), P0 = "0".repeat(64);
+const F = t => new Date(t).toLocaleString("id-ID"),
+E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])),
+R = t => { if (!t) return ""; const s = (Date.now() - t) / 1e3; return s < 60 ? "baru saja" : s < 3600 ? (s / 60 | 0) + " mnt" : s < 86400 ? (s / 3600 | 0) + " jam" : (s / 86400 | 0) + " hari"; },
+I = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${d}</svg>`,
+CL = `<i class="vc">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}</i>`,
+LK = `<i class="vl">${I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}</i>`,
+TK = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/></svg>';
+const tm = x => x.t && x.t.toMillis ? x.t.toMillis() : 0;
+const N = () => S.classes.length, Q = () => Math.floor(N() / 2) + 1;   /* 1 kelas = 1 bendahara = 1 suara */
+const key = x => JSON.stringify([x.seq, x.id, x.judul, x.kat, x.by, x.y, x.n, tm(x)]);
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
+let role = null, mine = null, run = null, seal = [], myb = null, ready = false, sealing = false, note = "", okc = null, unsubs = [];
+
+const it = x => `<div class="vi"><div class="vh"><b style="flex:1">#${x.seq} · ${E(x.kat)}</b><span class="vk">${E(x.hash.slice(0, 4))}…${E(x.hash.slice(-4))} ${x.btc ? LK : CL}</span></div>
+<div class="${x.status === "lolos" ? "vo" : "vn"}">${x.status === "lolos" ? "✓ Lolos" : "✕ Ditolak"} · ${x.y}/${x.tot || N()} · ${R(x.sealed)}</div>
+<div class="vm">voting ke-${x.seq}<br>judul: ${E(x.judul)}<br>waktu: ${F(tm(x))}<br>hash: ${E(x.hash)}<br>sebelumnya: ${E(x.prev)}<br>pengaju: ${E(x.nama)} · bitcoin: ${x.btc ? "terkunci" : "menunggu"}</div></div>`;
+
+function draw() {
+  const kv = root.querySelector("#vj"), keep = kv ? kv.value : "";
+  const l = seal[0];
+  const sm = note ? E(note) : run ? `Berjalan · ${E(run.judul)} · ${run.y} setuju / ${run.n} tolak`
+    : l ? `#${l.seq} · ${E(l.kat)} · ${l.status === "lolos" ? "✓ Lolos" : "✕ Ditolak"} ${l.y}/${l.tot || N()} · ${R(l.sealed)}` : "Belum ada voting.";
+  let b = "";
+  if (run) {
+    b += `<div class="vi"><b>${E(run.judul)}</b><div class="vs">${E(run.kat)} · diajukan ${E(run.nama)}</div>
+<div class="bar"><i style="width:${Math.min(100, run.y / Q() * 100)}%"></i></div>
+<div class="vs">${run.y} setuju · ${run.n} tolak · butuh ${Q()} dari ${N()}</div>`
+    + (role === "dev" ? '<div class="vs">Dev tidak ikut memilih.</div>'
+      : myb ? `<div class="vs">Suaramu: ${myb.v ? "Setuju" : "Tolak"}</div>`
+      : '<div class="vbt"><button data-a="y">Setuju</button><button class="g" data-a="n">Tolak</button></div>') + "</div>";
+  } else {
+    b += '<div class="vi vf"><input id="vj" maxlength="80" placeholder="Judul pengajuan"><select id="vc"><option>Pengeluaran</option><option>Pergantian akses</option><option>Lainnya</option></select><button data-a="p">Ajukan voting</button></div>';
+  }
+  if (seal.length) b += `<div class="vi"><button class="g" data-a="v">Verifikasi rantai</button>${okc === null ? "" : `<div class="${okc ? "vo" : "vn"}">${okc ? "✓ Rantai valid" : "✕ Rantai rusak"}</div>`}</div>` + seal.slice(0, 5).map(it).join("");
+  root.innerHTML = `<div class="vh"><h3>${TK}Voting</h3><span class="vx">⌄</span></div><div class="vs">${sm}</div><div class="vb">${b}</div>`;
+  const nv = root.querySelector("#vj"); if (nv && keep) nv.value = keep;
 }
-async function set(v){let p=P0,o=[];for(const x of v||[]){const h=await sha(p+JSON.stringify([x.kat,x.by,x.y,x.n,x.t]));o.push({...x,h,p,i:o.length+1});p=h}list=o;draw()}
-function mount(){
- if(app.querySelector(".lvl-p")){if(root.parentNode!==app||app.lastElementChild!==root)app.appendChild(root)}
- else if(root.parentNode)root.remove();
+
+/* dev mengesahkan voting yang sudah lolos/gagal: hash dihitung dari blok sebelumnya + nomor urut */
+async function chk() {
+  if (role !== "dev" || !run || !ready || !run.t || sealing) return;
+  const q = Q(), pass = run.y >= q, fail = run.n > N() - q;
+  if (!pass && !fail) return;
+  sealing = true;
+  try {
+    const l = seal[0], seq = l ? l.seq + 1 : 1, prev = l ? l.hash : P0, hash = await sha(prev + key({ ...run, seq }));
+    await updateDoc(run.ref, { status: pass ? "lolos" : "ditolak", seq, prev, hash, sealed: Date.now(), tot: N() });
+  } catch (e) { note = "Gagal mengesahkan: " + (e.code || e.message); draw(); }
+  sealing = false;
 }
-new MutationObserver(mount).observe(app,{childList:true,subtree:true});
-root.addEventListener("click",()=>root.classList.toggle("on"));
-setInterval(draw,30000);
-window.VotingBox={set};set([]);mount();
-})();
+
+async function verify() {
+  const a = [...seal].reverse();
+  okc = true;
+  for (let i = 0; i < a.length; i++) {
+    if (await sha(a[i].prev + key(a[i])) !== a[i].hash || (i && (a[i].prev !== a[i - 1].hash || a[i].seq !== a[i - 1].seq + 1))) { okc = false; break; }
+  }
+  draw();
+}
+
+async function cast(v) {
+  if (!run || !auth.currentUser) return;
+  try {
+    const b = writeBatch(db);
+    b.set(doc(db, "votes", run.id, "b", auth.currentUser.uid), { v, kelas: mine, ts: serverTimestamp() });
+    b.update(doc(db, "votes", run.id), v ? { y: increment(1) } : { n: increment(1) });
+    await b.commit();
+    myb = { v }; note = "";
+  } catch (e) { note = "Gagal memilih: " + (e.code || e.message); }
+  draw();
+}
+
+async function propose() {
+  const j = root.querySelector("#vj").value.trim(); if (!j) return;
+  const c = S.classes.find(x => x.id === mine);
+  try {
+    await addDoc(V, { judul: j, kat: root.querySelector("#vc").value, by: auth.currentUser.uid, nama: role === "dev" ? "Dev" : "Bendahara " + (c ? c.name : ""), y: 0, n: 0, status: "berjalan", t: serverTimestamp() });
+    note = "";
+  } catch (e) { note = "Gagal mengajukan: " + (e.code || e.message); draw(); }
+}
+
+function sub() {
+  unsubs.forEach(f => f()); unsubs = []; run = null; seal = []; myb = null; ready = false; okc = null; note = "";
+  if (!role) return;
+  const er = e => { note = "Tidak bisa memuat voting: " + (e.code || e.message); draw(); };
+  unsubs.push(onSnapshot(query(V, where("status", "==", "berjalan"), limit(1)), s => {
+    const d = s.docs[0];
+    run = d ? { id: d.id, ref: d.ref, ...d.data() } : null;
+    myb = null;
+    if (run && role === "bendahara") getDoc(doc(db, "votes", run.id, "b", auth.currentUser.uid)).then(x => { myb = x.exists() ? x.data() : null; draw(); }).catch(() => {});
+    draw(); chk();
+  }, er));
+  unsubs.push(onSnapshot(query(V, orderBy("seq", "desc"), limit(30)), s => {
+    seal = s.docs.map(d => ({ id: d.id, ...d.data() })); ready = true; okc = null; draw(); chk();
+  }, er));
+}
+
+/* tampil hanya untuk dev/bendahara yang sudah login, di layar awal, tepat di bawah isi halaman */
+function mount() {
+  if ((window.cloudRole || null) !== role) { role = window.cloudRole || null; mine = window.cloudMine || null; sub(); draw(); }
+  const home = app.querySelector(".lvl-p") || (typeof view !== "undefined" && view === "main" && typeof tab !== "undefined" && tab === "home");
+  if (role && home) { if (root.parentNode !== app || app.lastElementChild !== root) app.appendChild(root); }
+  else if (root.parentNode) root.remove();
+}
+new MutationObserver(mount).observe(app, { childList: true, subtree: true });
+root.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]");
+  if (b) { ({ y: () => cast(true), n: () => cast(false), p: propose, v: verify })[b.dataset.a](); return; }
+  if (e.target.closest("#voting > .vh, #voting > .vs")) root.classList.toggle("on");
+});
+setInterval(() => { if (!root.contains(document.activeElement)) draw(); }, 30000);
+draw(); mount();
+}
