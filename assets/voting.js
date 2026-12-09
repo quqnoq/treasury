@@ -29,7 +29,7 @@ function draw() {
   const sm = note ? E(note) : run ? `Berjalan · ${E(run.judul)} · ${run.y} setuju / ${run.n} tolak`
     : l ? `#${l.seq} · ${E(l.kat)} · ${l.status === "lolos" ? "✓ Lolos" : "✕ Ditolak"} ${l.y}/${l.tot || N()} · ${R(l.sealed)}` : "Belum ada voting.";
   let b = "";
-  if (run) {
+  if (!role) { /* publik: hanya riwayat */ } else if (run) {
     b += `<div class="vi"><b>${E(run.judul)}</b><div class="vs">${E(run.kat)} · diajukan ${E(run.nama)}</div>
 <div class="bar"><i style="width:${Math.min(100, run.y / Q() * 100)}%"></i></div>
 <div class="vs">${run.y} setuju · ${run.n} tolak · butuh ${Q()} dari ${N()}</div>`
@@ -89,25 +89,24 @@ async function propose() {
 
 function sub() {
   unsubs.forEach(f => f()); unsubs = []; run = null; seal = []; myb = null; ready = false; okc = null; note = "";
-  if (!role) return;
-  const er = e => { note = "Tidak bisa memuat voting: " + (e.code || e.message); draw(); };
-  unsubs.push(onSnapshot(query(V, where("status", "==", "berjalan"), limit(1)), s => {
+  const er = e => { note = role ? "Tidak bisa memuat voting: " + (e.code || e.message) : ""; draw(); };
+  if (role) unsubs.push(onSnapshot(query(V, where("status", "==", "berjalan"), limit(1)), s => {
     const d = s.docs[0];
     run = d ? { id: d.id, ref: d.ref, ...d.data() } : null;
     myb = null;
     if (run && role === "bendahara") getDoc(doc(db, "votes", run.id, "b", auth.currentUser.uid)).then(x => { myb = x.exists() ? x.data() : null; draw(); }).catch(() => {});
     draw(); chk();
   }, er));
-  unsubs.push(onSnapshot(query(V, orderBy("seq", "desc"), limit(30)), s => {
-    seal = s.docs.map(d => ({ id: d.id, ...d.data() })); ready = true; okc = null; draw(); chk();
+  unsubs.push(onSnapshot(query(V, where("seq", ">", 0), orderBy("seq", "desc"), limit(30)), s => {
+    seal = s.docs.map(d => ({ id: d.id, ...d.data() })); ready = true; okc = null; draw(); chk(); mount();
   }, er));
 }
 
-/* tampil hanya untuk dev/bendahara yang sudah login, di layar awal, tepat di bawah isi halaman */
+/* layar awal, tepat di bawah isi halaman: dev/bendahara selalu, pengunjung publik hanya jika sudah ada riwayat */
 function mount() {
   if ((window.cloudRole || null) !== role) { role = window.cloudRole || null; mine = window.cloudMine || null; sub(); draw(); }
   const home = app.querySelector(".lvl-p") || (typeof view !== "undefined" && view === "main" && typeof tab !== "undefined" && tab === "home");
-  if (role && home) { if (root.parentNode !== app || app.lastElementChild !== root) app.appendChild(root); }
+  if (home && (role || seal.length)) { if (root.parentNode !== app || app.lastElementChild !== root) app.appendChild(root); }
   else if (root.parentNode) root.remove();
 }
 new MutationObserver(mount).observe(app, { childList: true, subtree: true });
@@ -117,5 +116,5 @@ root.addEventListener("click", e => {
   if (e.target.closest("#voting > .vh, #voting > .vs")) root.classList.toggle("on");
 });
 setInterval(() => { if (!root.contains(document.activeElement)) draw(); }, 30000);
-draw(); mount();
+sub(); draw(); mount();
 }
