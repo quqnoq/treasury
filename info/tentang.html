@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="info.js"></script>
 <title>Tentang Kas Treasury - Transparansi Kas Kelas Mahasiswa</title>
 <meta name="description" content="Kas Treasury adalah web transparansi kas kelas mahasiswa. Data per prodi, semester, dan kelas, transaksi bisa diverifikasi lewat hash, tanpa menampilkan nama mahasiswa.">
 <link rel="canonical" href="https://www.kastreasury.my.id/info/tentang.html">
@@ -16,8 +17,9 @@
 ]}
 </script>
 <style>
-:root{--bg:#f4f6fb;--ink:#111936;--mu:#4a5373;--ac:#2970ff}
-@media(prefers-color-scheme:dark){:root{--bg:#050b24;--ink:#e6ebfa;--mu:#a9b3d9}}
+:root{--bg:#f4f6fb;--ink:#111936;--mu:#4a5373;--ac:#2970ff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#050b24;--ink:#e6ebfa;--mu:#a9b3d9;color-scheme:dark;--ac:#6c9bff}}
+:root[data-theme="dark"]{--bg:#050b24;--ink:#e6ebfa;--mu:#a9b3d9;color-scheme:dark;--ac:#6c9bff}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.65}
 main{max-width:720px;margin:0 auto;padding:24px 18px 48px}
 a{color:var(--ac)}
@@ -39,6 +41,6 @@ p{margin:4px 0;color:var(--mu)}
 <h3>Bagaimana transaksi diverifikasi?</h3>
 <p>Setiap transaksi tercatat dalam blok berantai hash. Hash dan cap waktu OpenTimestamps bisa diperiksa di halaman detail transaksi. Selengkapnya di <a href="keamanan.html">Keamanan dan verifikasi</a>.</p>
 <h2>Informasi lain</h2>
-<p><a href="cara-bayar.html">Cara bayar iuran</a> · <a href="layanan.html">Ketentuan layanan</a> · <a href="about-en.html">English</a></p>
+<p><a href="cara-bayar.html">Cara bayar iuran</a> · <a href="voting.html">Voting</a> · <a href="layanan.html">Ketentuan layanan</a> · <a href="about-en.html">English</a></p>
 </main>
 </body></html>
