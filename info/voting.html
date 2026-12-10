@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="info.js"></script>
+<meta name="theme-color" content="#091440">
+<title>Voting - Kas Treasury</title>
+<meta name="description" content="Tujuan voting di Kas Treasury: keputusan penting kas kelas diambil bersama oleh para bendahara, tercatat dan bisa diperiksa.">
+<style>:root{--bg:#f5f6fa;--sf:#fff;--ink:#0d1636;--mu:#5d678a;--ln:#e0e4f0;--ac:#2563eb;color-scheme:light}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1030;--sf:#111a42;--ink:#eef1ff;--mu:#9aa5d1;--ln:#222d60;--ac:#6c9bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1030;--sf:#111a42;--ink:#eef1ff;--mu:#9aa5d1;--ln:#222d60;--ac:#6c9bff;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}main{max-width:640px;margin:0 auto;padding:16px 16px 48px}h1{font-size:22px;margin:12px 0 4px}h2{font-size:17px;margin:24px 0 6px}p,li{margin:6px 0}ul{padding-left:20px}a{color:var(--ac)}.mu{color:var(--mu);font-size:14px}.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:4px 14px 10px;margin-top:14px}</style>
+</head><body><main>
+<p><a href="../index.html">← Kembali ke Kas Treasury</a></p>
+<h1>Voting</h1>
+<p class="mu">Untuk apa voting ada, siapa yang memilih, dan bagaimana hasilnya dijaga.</p>
+
+<h2>Tujuannya</h2>
+<div class="card">
+<p>Voting dipakai supaya keputusan penting tentang kas tidak diambil oleh satu orang saja. Sebelum sesuatu dijalankan, misalnya pengeluaran dana atau pergantian akses bendahara, keputusan itu diajukan dan disetujui bersama oleh para bendahara kelas.</p>
+<p>Hasilnya disimpan secara terbuka, jadi semua orang bisa melihat bahwa sebuah keputusan memang sudah disetujui, kapan, dan dengan berapa suara.</p>
+</div>
+
+<h2>Apa yang bisa diajukan</h2>
+<div class="card">
+<ul>
+<li><b>Pengeluaran.</b> Rencana memakai dana kas.</li>
+<li><b>Pergantian akses.</b> Misalnya mengganti bendahara atau akun yang boleh mencatat.</li>
+<li><b>Lainnya.</b> Keputusan lain yang perlu persetujuan bersama.</li>
+</ul>
+<p class="mu">Hanya ada satu voting yang berjalan dalam satu waktu.</p>
+</div>
+
+<h2>Siapa yang memilih</h2>
+<div class="card">
+<ul>
+<li><b>Bendahara</b> bisa mengajukan voting dan memberi suara <b>Setuju</b> atau <b>Tolak</b>. Satu kelas punya satu bendahara, jadi satu kelas = satu suara. Suara yang sudah dikirim tidak bisa diubah dari aplikasi.</li>
+<li><b>Admin</b> bisa mengajukan, tetapi tidak ikut memilih. Admin hanya mengesahkan hasil saat suara sudah cukup.</li>
+<li><b>Pengunjung</b> tidak memilih, tetapi bisa melihat riwayat voting yang sudah selesai.</li>
+</ul>
+</div>
+
+<h2>Kapan dianggap lolos</h2>
+<div class="card">
+<p>Voting <b>lolos</b> kalau yang setuju lebih dari setengah jumlah kelas. Contoh: dengan 5 kelas, butuh 3 suara setuju.</p>
+<p>Voting <b>ditolak</b> kalau suara tolak sudah terlalu banyak sehingga jumlah setuju tidak mungkin lagi mencapai batas itu.</p>
+</div>
+
+<h2>Cara hasilnya dijaga</h2>
+<div class="card">
+<ul>
+<li><b>Rantai hash.</b> Setiap hasil voting diberi nomor urut dan hash yang memuat hash voting sebelumnya. Kalau satu hasil diubah, rantainya putus. Tombol "Verifikasi rantai" di kartu Voting memeriksa ini.</li>
+<li><b>Cap waktu Bitcoin.</b> Hash hasil voting dicap lewat OpenTimestamps. Kalau sudah terkunci, ikon gembok muncul dan berkas <code>.ots</code> bisa diunduh untuk diperiksa sendiri.</li>
+</ul>
+</div>
+
+<h2>Batasannya</h2>
+<div class="card">
+<ul>
+<li>Voting mencatat keputusan, tetapi tidak memindahkan uang. Pengeluaran tetap dicatat terpisah oleh bendahara.</li>
+<li>Rantai hash dan cap waktu mendeteksi perubahan setelah hasil disahkan, tetapi tidak menjamin alasan di balik keputusan itu baik. Kalau ada yang janggal, tanyakan ke bendahara kelasmu.</li>
+</ul>
+</div>
+
+<p class="mu" style="margin-top:20px">Lihat juga <a href="keamanan.html">Keamanan dan verifikasi</a>.</p>
+</main></body></html>
