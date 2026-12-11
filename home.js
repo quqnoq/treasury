@@ -190,7 +190,8 @@ function hmini(all){
 function hero(){
   const top=document.querySelector('#app .top'),hd=top&&top.closest('.hd');if(!hd)return;
   if(!hd.classList.contains('h2')){
-    let c0='';try{c0=getComputedStyle(hd).backgroundColor}catch(e){}
+    /* ambil dari variabel tema, bukan dari .hd: di Beranda .hd sengaja putih */
+    let c0='';try{c0=getComputedStyle(document.documentElement).getPropertyValue('--hd').trim()}catch(e){}
     window.__hdbg=(c0&&c0!=='rgba(0, 0, 0, 0)')?c0:'#081540';
     hd.classList.add('h2')}
   top.style.background=window.__hdbg||'#081540';
