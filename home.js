@@ -195,19 +195,21 @@ function hero(){
     hd.classList.add('h2')}
   top.style.background=window.__hdbg||'#081540';
   const fl=document.querySelector('#app .flow');if(fl&&!hd.contains(fl))fl.style.display='none';
-  const tx=hd.textContent.replace(/\s+/g,' '),
-    mu=/≈\s*US\$\s*([\d.,]+)/.exec(tx),mk=/kurs\s*Rp\s*([\d.,]+)\s*per\s*US\$/.exec(tx),md=/per\s*US\$\s*\(([^)]+)\)/.exec(tx);
   const tot=S.classes.reduce((x,k)=>x+kb(k),0),P=new Set(S.classes.map(k=>k.p)).size,mem=S.classes.reduce((x,k)=>x+km(k),0);
   const all=[];S.classes.forEach(k=>k.tx.forEach(x=>all.push(x)));
-  all.sort((a,b)=>new Date(a.d)-new Date(b.d));
+  const ins=all.filter(x=>x.t==='in'),outs=all.filter(x=>x.t==='out'),tin=ins.reduce((a,x)=>a+(x.n||0),0),tout=outs.reduce((a,x)=>a+(x.n||0),0);
+  /* bendahara hanya punya transaksi kelasnya sendiri; kelas lain cuma saldo */
+  const sb=S.classes.some(k=>k.ro)?' · kelasmu':'';
+  const K=kr(),ks=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(K.r);
+  const st=(l,v,n)=>'<div class="kst"><div class="ksl">'+l+'</div><div class="ksv"><span>Rp</span>'+v+'</div><div class="ksn">'+n+'</div></div>';
   const old=document.getElementById('hrc');if(old)old.remove();
   const c=document.createElement('div');c.id='hrc';c.className='hrc';
-  c.innerHTML='<div class="hrt"><div class="hrl"><div class="hrk">Total seluruh dana</div>'
-    +'<div class="hrv"><span>Rp</span><b>'+(tot<0?'−':'')+num(Math.abs(tot))+'</b></div>'
-    +(mu?'<div class="hru">≈ US$ '+esc(mu[1])+'</div>':'')
-    +(mk?'<div class="hrx">kurs Rp'+esc(mk[1])+' per US$'+(md?'<br>'+esc(md[1]):'')+'</div>':'')
-    +'</div>'+(all.length?hmini(all):'')+'</div>'
-    +'<div class="hrf">Prodi <b>'+P+'/8</b> · Kelas <b>'+S.classes.length+'</b> · Mahasiswa <b>'+mem+'</b></div>';
+  c.innerHTML='<h1 class="ktt">Kas Seluruh Kelas</h1><div class="kgr">'
+    +st('Saldo',(tot<0?'−':'')+num(Math.abs(tot)),'≈ '+esc(usd(tot)))
+    +st('Pemasukan',num(tin),ins.length+' setoran'+sb)
+    +st('Pengeluaran',num(tout),outs.length+' pengeluaran'+sb)
+    +st('Kurs per US$',esc(ks),esc(K.d||''))
+    +'</div><div class="hrf">Prodi <b>'+P+'/8</b> · Kelas <b>'+S.classes.length+'</b> · Mahasiswa <b>'+mem+'</b></div>';
   hd.after(c);
   if(!hd._ob){
     hd._ob=new MutationObserver(()=>{clearTimeout(hd._t);hd._t=setTimeout(()=>{if(document.body.contains(hd)){try{hero()}catch(e){}}},80)});
@@ -256,17 +258,16 @@ function post(){
   if(nav.p&&!P.includes(nav.p))nav={p:null,s:null};
   const ks=S.classes.filter(k=>(!nav.p||k.p===nav.p)&&(!nav.s||k.sem===nav.s));
   const bal=a=>a.reduce((x,k)=>x+kb(k),0),mem=a=>a.reduce((x,k)=>x+km(k),0);
-  const tile=(act,id,ic,nm,sub,v)=>`<button class="tile" data-act="${act}" data-id="${esc(id)}"><span class="av">${ic}</span><div class="nm">${nm}</div><div class="mu sm">${sub}</div><div class="tv">${rpS(v)}</div></button>`;
-  const lock=(ic,nm,sub,v)=>`<div class="tile terkunci"><span class="av">${ic}</span><div class="nm">${nm}</div><div class="mu sm">${sub} · 🔒</div><div class="tv">${rpS(v)}</div></div>`;
-  const empty=()=>admin&&!isB()?'<button class="tile e" data-act="newfocus"><div style="font-size:24px">+</div><div class="sm">Tambah</div></button>':'<div class="tile e"><div class="sm">Belum tersedia</div></div>';
-  let T='',title,tip;
-  if(!nav.p){title='Prodi';P.forEach(p=>{const a=S.classes.filter(k=>k.p===p);T+=tile('navp',p,ini(p),esc(p),a.length+' kelas · '+mem(a)+' mhs',bal(a))});for(let i=P.length;i<8;i++)T+=empty();tip=''}
-  else if(!nav.s){title=esc(nav.p);for(let i=1;i<=8;i++){const a=S.classes.filter(k=>k.p===nav.p&&k.sem===i);T+=tile('navs',i,i,'Semester '+i,a.length+' kelas · '+mem(a)+' mhs',bal(a))}tip='Ketuk semester untuk memilih kelas.'}
-  else{title=esc(nav.p)+' · Semester '+nav.s;const a=ks.slice().sort((x,y)=>x.kl<y.kl?-1:1);a.forEach(k=>{if(k.ro)T+=lock(ini(k.kl),esc(kn(k.kl)),km(k)+' mhs',kb(k));else T+=tile(admin?'open':'mhsclass',k.id,ini(k.kl),esc(kn(k.kl)),km(k)+' mhs',kb(k))});for(let i=a.length;i<4;i++)T+=empty();tip=isB()?'Hanya kelasmu yang bisa dibuka. Kelas lain terkunci.':admin?'Mode admin aktif. Ketuk kelas untuk mengelola.':'Ketuk kelasmu untuk bayar iuran.'}
-  t.innerHTML=T;
+  const row=(act,id,nm,cells,v,lk)=>`<tr${lk?' class="lk"':` class="ptr" data-act="${act}" data-id="${esc(id)}"`}><td class="tl">${nm}${lk?' <span class="mu">🔒</span>':''}</td>${cells.map(x=>`<td class="r">${x}</td>`).join('')}<td class="r">${rp(v)}</td></tr>`;
+  let rows='',head,title,tip;
+  if(!nav.p){title='Prodi';head=['Nama','Kelas','Mhs'];P.forEach(p=>{const a=S.classes.filter(k=>k.p===p);rows+=row('navp',p,esc(p),[a.length,mem(a)],bal(a))});tip=''}
+  else if(!nav.s){title=esc(nav.p);head=['Semester','Kelas','Mhs'];for(let i=1;i<=8;i++){const a=S.classes.filter(k=>k.p===nav.p&&k.sem===i);if(a.length||admin)rows+=row('navs',i,'Semester '+i,[a.length,mem(a)],bal(a))}tip='Ketuk semester untuk memilih kelas.'}
+  else{title=esc(nav.p)+' · Semester '+nav.s;head=['Kelas','Mhs'];const a=ks.slice().sort((x,y)=>x.kl<y.kl?-1:1);a.forEach(k=>{rows+=row(admin?'open':'mhsclass',k.id,esc(kn(k.kl)),[km(k)],kb(k),k.ro)});tip=isB()?'Hanya kelasmu yang bisa dibuka. Kelas lain terkunci.':admin?'Mode admin aktif. Ketuk kelas untuk mengelola.':'Ketuk kelasmu untuk bayar iuran.'}
+  const add=admin&&!isB()?'<button class="g kadd" data-act="newfocus">+ Tambah kelas</button>':'';
+  t.innerHTML=(rows?`<div class="hsc"><table class="ht kt"><thead><tr>${head.map((h,i)=>`<th${i?' class="r"':''}>${h}</th>`).join('')}<th class="r">Saldo</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Belum ada kelas.</div>')+add;
   h2.innerHTML=(nav.p?'<button class="g" data-act="navup" style="margin-right:8px">‹</button>':'')+title;
   if(hint){hint.textContent=tip;hint.style.display=tip?'':'none'}
-  t.className='tiles'+(nav.p?'':' lvl-p');
+  t.className='ptab'+(nav.p?'':' lvl-p');
   const fl=document.querySelector('#app .flow span');
   if(fl){fl.innerHTML='Prodi <b>'+P.length+'/8</b> · Kelas <b>'+S.classes.length+'</b> · Mahasiswa <b>'+mem(S.classes)+'</b>';
     Array.from(fl.parentNode.children).forEach(s=>{if(s!==fl)s.remove()})}
@@ -341,7 +342,47 @@ sty.textContent='.brand{cursor:pointer}'
 +'.dcg{display:flex;flex-wrap:wrap}'
 +'.dcg button{background:transparent;border:1px solid transparent;color:inherit;padding:7px 11px;border-radius:8px;font-size:14px}'
 +'.dcg button.on{border-color:currentColor;font-weight:700}'
-+'.dcv{font-size:13px;opacity:.75;margin:10px 0 2px;min-height:18px}';
++'.dcv{font-size:13px;opacity:.75;margin:10px 0 2px;min-height:18px}'
+/* ===== Beranda desain laporan (kh) ===== */
++'.srin{display:none}'
++'body.kh,html:has(body.kh){background:var(--sf)}'
++'body.kh #app .hd{background:var(--sf)!important}'
++'body.kh #app .top{background:var(--sf)!important;color:var(--ink);border-bottom:1px solid var(--ln);gap:14px}'
++'body.kh .hamb,body.kh .srbtn{color:var(--ink)}'
++'body.kh .srbtn{display:none}'
++'body.kh .srin{display:block;flex:1;min-width:0;max-width:none;margin:0;text-align:left;background:var(--sf);color:var(--mu);border:1px solid var(--ln);border-radius:8px;padding:9px 12px;font:inherit;font-size:15px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}'
++'body.kh .brand{flex:none}'
++'.srf{border:1px solid var(--ln)!important}'
++'body.kh .hrc{margin:0;padding:18px 16px 0;background:none;border:0;border-radius:0}'
++'.ktt{font-size:26px;font-weight:500;margin:0 0 16px;line-height:1.2}'
++'.kgr{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}'
++'.ksl{font-size:14px;color:var(--mu)}'
++'.ksv{margin-top:4px;white-space:nowrap;line-height:1.15}.ksv span{font-size:15px;font-weight:600;margin-right:3px}.ksv{font-size:26px;font-weight:700}'
++'.ksn{font-size:14px;color:var(--mu);margin-top:4px}'
++'body.kh .hrf{margin:18px 0 0;padding:12px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);opacity:1;color:var(--mu);font-size:14px}'
++'body.kh .hrf b{color:var(--ink)}'
++'body.kh #app .pad{padding:0 16px}'
++'body.kh #app .pad>h2{font-size:20px;font-weight:500;margin:26px 0 12px}'
++'body.kh #app .pad>.mu.sm{font-size:13px}'
++'.ptab .hsc{overflow-x:auto}'
++'body.kh .ht{font-size:14px}'
++'body.kh .ht th{color:var(--ink);font-weight:600;padding:10px 8px;border-bottom:2px solid var(--ln)}'
++'body.kh .ht td{padding:12px 8px}'
++'body.kh .ht tbody tr:nth-child(odd){background:color-mix(in srgb,var(--mu) 7%,transparent)}'
++'body.kh .ht tbody tr:last-child td{border-bottom:1px solid var(--ln)}'
++'body.kh .htc{background:none;border:0;border-radius:0;margin-bottom:8px}'
++'body.kh .htabs button{font-size:14px;padding:10px 14px}'
++'body.kh .hbar,body.kh .hbar select,body.kh .pgb{font-size:13px}'
++'.kt .tl{white-space:normal;min-width:120px}'
++'body.kh #alur .ht td.tl{color:var(--ink)}'
++'body.kh #alur .ht tr.ptr td:nth-child(2){color:var(--ac)}'
++'@media(max-width:479px){body.kh #alur .ht th:last-child,body.kh #alur .ht td:last-child{display:none}}'
++'.kt tr.lk .tl{color:var(--ink)}'
++'.kadd{margin-top:10px}'
++'body.kh #dcw{margin-top:26px!important}'
++'body.kh #voting{margin:0 16px 16px}'
++'@media(min-width:640px){.kgr{grid-template-columns:repeat(4,1fr)}}'
++'@media(min-width:900px) and (pointer:fine){#app.kw{max-width:1120px}body.kh .hrc{padding:28px 32px 0}body.kh #app .pad{padding:0 32px}body.kh #voting{margin:0 32px 24px}.ktt{font-size:28px}body.kh .srin{max-width:720px}body.kh .tg{margin-left:auto}}';
 document.head.appendChild(sty);
 document.getElementById('app').addEventListener('click',e=>{
   if(!e.target.closest('.brand'))return;
@@ -386,6 +427,8 @@ function bar(){
   sb.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const hb=document.createElement('button');hb.className='hamb';hb.setAttribute('aria-label','Menu');
   hb.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+  const si=document.createElement('button');si.className='srin';si.type='button';si.textContent='Cari ID atau keterangan';
+  top.appendChild(si);
   g.appendChild(sb);g.appendChild(hb);top.appendChild(g);
   try{const c=window.__hdbg||getComputedStyle(hd).backgroundColor;top.style.background=(c&&c!=='rgba(0, 0, 0, 0)')?c:'#081540'}catch(e){top.style.background='#081540'}
 }
@@ -409,7 +452,7 @@ function menu(){
 }
 document.getElementById('app').addEventListener('click',e=>{
   if(e.target.closest('.hamb'))menu();
-  else if(e.target.closest('.srbtn'))opensr();
+  else if(e.target.closest('.srbtn,.srin'))opensr();
 });
 function post2(){
   if(view!=='main'||tab!=='home'||det)return;
@@ -420,7 +463,7 @@ function post2(){
   dcInit(c.tx.slice().sort((a,b)=>new Date(a.d)-new Date(b.d)));
 }
 const _r=render;
-render=async function(){mig();await _r.apply(this,arguments);try{post()}catch(e){console.error(e)}try{post2()}catch(e){console.error(e)}try{bar()}catch(e){console.error(e)}try{if(sopen)rs()}catch(e){console.error(e)}
+render=async function(){mig();await _r.apply(this,arguments);try{const kh=!!document.querySelector('#app .tiles');document.body.classList.toggle('kh',kh);document.getElementById('app').classList.toggle('kw',kh)}catch(e){}try{post()}catch(e){console.error(e)}try{post2()}catch(e){console.error(e)}try{bar()}catch(e){console.error(e)}try{if(sopen)rs()}catch(e){console.error(e)}
   if(!document.getElementById('dcw')&&cz.fs){cz.fs=false;document.body.style.overflow=''}};
 render();
 })();

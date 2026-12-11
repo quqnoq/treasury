@@ -1,6 +1,6 @@
 #voting{margin:2px 14px 12px;cursor:pointer}
 #voting .vh{display:flex;align-items:center;gap:8px}
-#voting h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px;flex:1}
+#voting h3{margin:0;font-size:15px;display:flex;align-items:center;gap:6px;flex:1}
 #voting .vx{color:var(--mu);transition:transform .2s}
 #voting.on .vx{transform:rotate(180deg)}
 #voting .vs{margin-top:6px;color:var(--mu);font-size:13px}
