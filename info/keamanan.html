@@ -6,7 +6,7 @@
 <title>Keamanan dan verifikasi - Kas Treasury</title>
 <meta name="description" content="Cara Kas Treasury menjaga data kas kelas mahasiswa dan cara memeriksa keasliannya.">
 <style>:root{--bg:#f5f6fa;--sf:#fff;--ink:#0d1636;--mu:#5d678a;--ln:#e0e4f0;--ac:#2563eb;color-scheme:light}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1030;--sf:#111a42;--ink:#eef1ff;--mu:#9aa5d1;--ln:#222d60;--ac:#6c9bff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a1030;--sf:#111a42;--ink:#eef1ff;--mu:#9aa5d1;--ln:#222d60;--ac:#6c9bff;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}main{max-width:640px;margin:0 auto;padding:16px 16px 48px}h1{font-size:22px;margin:12px 0 4px}h2{font-size:17px;margin:24px 0 6px}p,li{margin:6px 0}ul{padding-left:20px}a{color:var(--ac)}.mu{color:var(--mu);font-size:14px}.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:4px 14px 10px;margin-top:14px}</style>
+:root[data-theme="dark"]{--bg:#0a1030;--sf:#111a42;--ink:#eef1ff;--mu:#9aa5d1;--ln:#222d60;--ac:#6c9bff;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}main{max-width:640px;margin:0 auto;padding:16px 16px 48px}h1{font-size:22px;margin:12px 0 4px}h2{font-size:17px;margin:24px 0 6px}p,li{margin:6px 0}ul,ol{padding-left:20px}a{color:var(--ac);overflow-wrap:anywhere}.mu{color:var(--mu);font-size:14px}.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:4px 14px 10px;margin-top:14px}</style>
 </head><body><main>
 <p><a href="../index.html">← Kembali ke Kas Treasury</a></p>
 <h1>Keamanan dan verifikasi</h1>
@@ -19,25 +19,36 @@
 <li><b>Bendahara</b> masuk dengan akun pribadi. Bendahara hanya melihat kelasnya sendiri dan hanya bisa <b>menambah</b> transaksi, tidak bisa mengubah atau menghapus.</li>
 <li><b>Admin</b> mengelola kelas, mahasiswa, kurs, dan akun bendahara.</li>
 </ul>
-<p>Aturan ini dijalankan oleh server (aturan Firestore), bukan hanya oleh tampilan aplikasi. Setiap transaksi baru mencatat akun yang menulisnya dan waktu server, sehingga tidak bisa dipalsukan dari aplikasi.</p>
+<p>Aturan ini dijalankan oleh server (aturan Firestore), bukan hanya oleh tampilan aplikasi. Setiap transaksi baru mencatat akun yang menulisnya dan waktu server. Pemilik proyek Firebase secara teknis tetap bisa mengubah data lewat konsol.</p>
 </div>
 
-<h2>Cara memeriksa keaslian transaksi</h2>
+<h2>Cara kerja pembuktian</h2>
 <div class="card">
-<ul>
-<li><b>Rantai hash.</b> Setiap transaksi memuat hash transaksi sebelumnya. Kalau satu data diubah, rantai putus dan lencana "Hash valid" berubah menjadi "Hash tidak cocok".</li>
-<li><b>Cap waktu harian.</b> Setiap hari pukul 00:00 WIB, sidik jari <code>data/ledger.csv</code> dicap ke blockchain Bitcoin lewat OpenTimestamps. Manifes dan buktinya ada di folder <code>anchors/</code> pada repo publik.</li>
-<li><b>Detail transaksi.</b> Ketuk satu transaksi pemasukan untuk melihat hash, hash sebelumnya, dan status cap waktunya.</li>
-</ul>
+<ol>
+<li><b>Rantai hash.</b> Setiap transaksi memuat hash transaksi sebelumnya. Kalau satu data diubah, lencana "Hash valid" berubah menjadi "Hash tidak cocok".</li>
+<li><b>Cap waktu harian.</b> Setiap hari pukul 00:00 WIB, sidik jari <code>data/ledger.csv</code> dicap ke blockchain Bitcoin lewat OpenTimestamps. Ini diperlukan karena rantai hash saja bisa dihitung ulang.</li>
+<li><b>Pemeriksaan mandiri.</b> Hitung SHA-256 dari <code>ledger.csv</code> versi tanggal tersebut, cocokkan dengan manifes di folder <code>anchors/</code>, lalu verifikasi berkas <code>.ots</code> pasangannya.</li>
+</ol>
+<p><b>Yang terbukti:</b> data sudah ada sebelum waktu tertentu dan perubahan sesudahnya bisa diketahui. <b>Yang tidak terbukti:</b> isi data benar atau uang benar-benar diterima.</p>
 </div>
 
 <h2>Batasannya</h2>
 <div class="card">
 <ul>
-<li>Pemeriksaan di aplikasi hanya memastikan berkas bukti memuat atestasi Bitcoin. Ini bukan verifikasi OpenTimestamps penuh. Untuk verifikasi penuh, gunakan alat OpenTimestamps dengan berkas di <code>anchors/</code>.</li>
-<li>Pencatatan oleh bendahara bukan tanda tangan kriptografis. Rantai hash dan cap waktu yang mendeteksi perubahan, tetapi tidak bisa membuktikan bahwa uang yang dicatat benar-benar diterima. Cocokkan dengan mutasi rekening kelas.</li>
+<li>Pemeriksaan di aplikasi hanya memastikan berkas bukti memuat atestasi Bitcoin. Ini bukan verifikasi OpenTimestamps penuh. Untuk verifikasi penuh, gunakan alat OpenTimestamps dan node Bitcoin.</li>
+<li>Pencatatan oleh bendahara bukan tanda tangan kriptografis. Cocokkan dengan mutasi rekening kelas.</li>
 <li>Akun bendahara yang bocor hanya berdampak pada kelas bendahara itu, dan hanya bisa menambah catatan.</li>
 </ul>
+</div>
+
+<h2>Referensi metode</h2>
+<div class="card">
+<ul>
+<li>Haber, S., &amp; Stornetta, W. S. (1991). How to time-stamp a digital document. <i>Journal of Cryptology, 3</i>(2), 99–111. <a href="https://doi.org/10.1007/BF00196791">https://doi.org/10.1007/BF00196791</a></li>
+<li>Nakamoto, S. (2008). <i>Bitcoin: A peer-to-peer electronic cash system.</i> <a href="https://bitcoin.org/bitcoin.pdf">https://bitcoin.org/bitcoin.pdf</a></li>
+<li>OpenTimestamps. <a href="https://opentimestamps.org">https://opentimestamps.org</a></li>
+</ul>
+<p class="mu">Referensi ini menjelaskan metodenya, bukan hasil pengujian aplikasi ini.</p>
 </div>
 
 <p class="mu" style="margin-top:20px">Menemukan masalah keamanan? Hubungi bendahara kelas atau admin.</p>
