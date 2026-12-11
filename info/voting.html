@@ -10,53 +10,48 @@
 </head><body><main>
 <p><a href="../index.html">← Kembali ke Kas Treasury</a></p>
 <h1>Voting</h1>
-<p class="mu">Untuk apa voting ada, siapa yang memilih, dan bagaimana hasilnya dijaga.</p>
+<p class="mu">Keputusan penting kas diambil bersama, bukan oleh satu orang.</p>
 
-<h2>Tujuannya</h2>
+<h2>Tujuan</h2>
 <div class="card">
-<p>Voting dipakai supaya keputusan penting tentang kas tidak diambil oleh satu orang saja. Sebelum sesuatu dijalankan, misalnya pengeluaran dana atau pergantian akses bendahara, keputusan itu diajukan dan disetujui bersama oleh para bendahara kelas.</p>
-<p>Hasilnya disimpan secara terbuka, jadi semua orang bisa melihat bahwa sebuah keputusan memang sudah disetujui, kapan, dan dengan berapa suara.</p>
-</div>
-
-<h2>Apa yang bisa diajukan</h2>
-<div class="card">
+<p>Sebelum dijalankan, sebuah keputusan diajukan dan disetujui para bendahara kelas, misalnya:</p>
 <ul>
-<li><b>Pengeluaran.</b> Rencana memakai dana kas.</li>
-<li><b>Pergantian akses.</b> Misalnya mengganti bendahara atau akun yang boleh mencatat.</li>
-<li><b>Lainnya.</b> Keputusan lain yang perlu persetujuan bersama.</li>
-</ul>
-<p class="mu">Hanya ada satu voting yang berjalan dalam satu waktu.</p>
-</div>
-
-<h2>Siapa yang memilih</h2>
-<div class="card">
-<ul>
-<li><b>Bendahara</b> bisa mengajukan voting dan memberi suara <b>Setuju</b> atau <b>Tolak</b>. Satu kelas punya satu bendahara, jadi satu kelas = satu suara. Suara yang sudah dikirim tidak bisa diubah dari aplikasi.</li>
-<li><b>Admin</b> bisa mengajukan, tetapi tidak ikut memilih. Admin hanya mengesahkan hasil saat suara sudah cukup.</li>
-<li><b>Pengunjung</b> tidak memilih, tetapi bisa melihat riwayat voting yang sudah selesai.</li>
+<li><b>Pengeluaran</b> dana kas.</li>
+<li><b>Pergantian akses</b>, seperti mengganti bendahara.</li>
+<li><b>Keputusan lain</b> yang perlu persetujuan bersama.</li>
 </ul>
 </div>
 
-<h2>Kapan dianggap lolos</h2>
-<div class="card">
-<p>Voting <b>lolos</b> kalau yang setuju lebih dari setengah jumlah kelas. Contoh: dengan 5 kelas, butuh 3 suara setuju.</p>
-<p>Voting <b>ditolak</b> kalau suara tolak sudah terlalu banyak sehingga jumlah setuju tidak mungkin lagi mencapai batas itu.</p>
-</div>
-
-<h2>Cara hasilnya dijaga</h2>
+<h2>Cara memilih</h2>
 <div class="card">
 <ul>
-<li><b>Rantai hash.</b> Setiap hasil voting diberi nomor urut dan hash yang memuat hash voting sebelumnya. Kalau satu hasil diubah, rantainya putus. Tombol "Verifikasi rantai" di kartu Voting memeriksa ini.</li>
-<li><b>Cap waktu Bitcoin.</b> Hash hasil voting dicap lewat OpenTimestamps. Kalau sudah terkunci, ikon gembok muncul dan berkas <code>.ots</code> bisa diunduh untuk diperiksa sendiri.</li>
+<li><b>Bendahara</b> bisa mengajukan dan memilih <b>Setuju</b> atau <b>Tolak</b>. Satu kelas satu suara, dan suara tidak bisa diubah dari aplikasi.</li>
+<li><b>Admin</b> bisa mengajukan dan mengesahkan hasil, tetapi tidak ikut memilih.</li>
+<li><b>Pengunjung</b> hanya melihat riwayat voting yang sudah selesai.</li>
+<li><b>Lolos</b> kalau yang setuju lebih dari setengah jumlah kelas (contoh: 3 dari 5). <b>Ditolak</b> kalau batas itu tidak mungkin lagi tercapai.</li>
+<li>Hanya ada satu voting yang berjalan dalam satu waktu.</li>
 </ul>
 </div>
 
-<h2>Batasannya</h2>
+<h2>Keamanan dan batasan</h2>
 <div class="card">
 <ul>
-<li>Voting mencatat keputusan, tetapi tidak memindahkan uang. Pengeluaran tetap dicatat terpisah oleh bendahara.</li>
-<li>Rantai hash dan cap waktu mendeteksi perubahan setelah hasil disahkan, tetapi tidak menjamin alasan di balik keputusan itu baik. Kalau ada yang janggal, tanyakan ke bendahara kelasmu.</li>
+<li><b>Rantai hash.</b> Setiap hasil memuat hash hasil sebelumnya. Periksa dengan tombol "Verifikasi rantai" di kartu Voting.</li>
+<li><b>Cap waktu Bitcoin.</b> Hash hasil dicap lewat OpenTimestamps. Berkas <code>.ots</code> bisa diunduh setelah ikon gembok muncul. Bitcoin hanya menjadi penanda waktu, bukan tempat voting disimpan.</li>
+<li>Data voting disimpan di Firebase, jadi pemilik proyeknya secara teknis masih bisa mengubahnya. Simpan hash hasil dan berkas <code>.ots</code> sebagai pembanding.</li>
+<li>Voting tidak memindahkan uang. Pengeluaran tetap dicatat terpisah oleh bendahara.</li>
 </ul>
+</div>
+
+<h2>Usulan pengembangan</h2>
+<div class="card">
+<p><b>Masih gagasan dan belum berjalan.</b></p>
+<ul>
+<li>Voting lewat smart contract di blockchain, supaya suara dan hasil tidak bisa diubah admin atau pemilik server.</li>
+<li>Perubahan kode web dipasang setelah disetujui lewat voting.</li>
+<li>Salinan web di IPFS.</li>
+</ul>
+<p class="mu">Smart contract menambah kebutuhan wallet dan biaya transaksi, dan pemegang repo tetap bisa mengubah tampilan web.</p>
 </div>
 
 <p class="mu" style="margin-top:20px">Lihat juga <a href="keamanan.html">Keamanan dan verifikasi</a>.</p>
