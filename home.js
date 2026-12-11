@@ -150,7 +150,7 @@ function dcBind(){
 }
 function dcDraw(){
   const el=document.getElementById('dcw');if(!el)return;
-  if(!cz.all.length){el.innerHTML='<div class="empty">Belum ada transaksi.</div>';return}
+  if(!cz.all.length){el.innerHTML='<div class="dch"><b>Saldo dari waktu ke waktu</b></div><div class="empty">Grafik muncul setelah ada transaksi.</div>';return}
   cz.pts=series(cz.all,cz.g);
   el.classList.toggle('fs',cz.fs);
   let bgc='';
@@ -347,14 +347,18 @@ sty.textContent='.brand{cursor:pointer}'
 +'.dcg button.on{border-color:currentColor;font-weight:700}'
 +'.dcv{font-size:13px;opacity:.75;margin:10px 0 2px;min-height:18px}'
 /* ===== Beranda desain laporan (kh) ===== */
-+'.srin{display:none}'
++':root:root{--hd:var(--sf);--hx:var(--ink);--hm:var(--mu)}'
++'#app .top{border-bottom:1px solid var(--ln)!important;gap:14px}'
++'.hamb,.srbtn{color:var(--ink)!important}'
++'.srbtn{display:none!important}'
++'.srin{display:block;flex:1;min-width:0;margin:0;text-align:left;background:var(--sf);color:var(--mu);border:1px solid var(--ln);border-radius:8px;padding:9px 12px;font:inherit;font-size:15px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}'
++'#app .brand{flex:none}'
++'#app .hd #srch{display:none}'
++'#app .hd:not(.h2){padding-bottom:4px}'
++'button.hb{border:1px solid var(--ln)}'
++'@media(min-width:900px) and (pointer:fine){.srin{max-width:720px}.tg{margin-left:auto}}'
 +'body.kh,html:has(body.kh){background:var(--sf)}'
 +'body.kh #app .hd{background:var(--sf)!important}'
-+'body.kh #app .top{background:var(--sf)!important;color:var(--ink);border-bottom:1px solid var(--ln);gap:14px}'
-+'body.kh .hamb,body.kh .srbtn{color:var(--ink)}'
-+'body.kh .srbtn{display:none}'
-+'body.kh .srin{display:block;flex:1;min-width:0;max-width:none;margin:0;text-align:left;background:var(--sf);color:var(--mu);border:1px solid var(--ln);border-radius:8px;padding:9px 12px;font:inherit;font-size:15px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}'
-+'body.kh .brand{flex:none}'
 +'.srf{border:1px solid var(--ln)!important}'
 +'body.kh .hrc{margin:0;padding:18px 16px 0;background:none;border:0;border-radius:0}'
 +'.ktt{font-size:26px;font-weight:500;margin:0 0 16px;line-height:1.2}'
@@ -385,7 +389,7 @@ sty.textContent='.brand{cursor:pointer}'
 +'body.kh #dcw{margin-top:26px!important}'
 +'body.kh #voting{margin:0 16px 16px}'
 +'@media(min-width:640px){.kgr{grid-template-columns:repeat(4,1fr)}}'
-+'@media(min-width:900px) and (pointer:fine){#app.kw{max-width:1120px}body.kh .hrc{padding:28px 32px 0}body.kh #app .pad{padding:0 32px}body.kh #voting{margin:0 32px 24px}.ktt{font-size:28px}body.kh .srin{max-width:720px}body.kh .tg{margin-left:auto}}';
++'@media(min-width:900px) and (pointer:fine){#app.kw{max-width:1120px}body.kh .hrc{padding:28px 32px 0}body.kh #app .pad{padding:0 32px}body.kh #voting{margin:0 32px 24px}.ktt{font-size:28px}}';
 document.head.appendChild(sty);
 document.getElementById('app').addEventListener('click',e=>{
   if(!e.target.closest('.brand'))return;
@@ -463,6 +467,10 @@ function post2(){
   const card=[...document.querySelectorAll('#app .card')].find(d=>{const b=d.querySelector(':scope > .row > b');return b&&b.textContent==='Saldo dari waktu ke waktu'});
   if(!card)return;
   card.id='dcw';card.classList.add('dcw');card.innerHTML='';
+  /* urutan sama dengan Beranda: transaksi dulu, lalu grafik, lalu voting */
+  const hh=[...document.querySelectorAll('#app .pad h2')].find(h=>/terbaru$/.test(h.textContent)),
+    lst=hh&&hh.parentElement&&hh.parentElement.nextElementSibling;
+  if(lst&&lst.classList.contains('card'))lst.after(card);
   dcInit(c.tx.slice().sort((a,b)=>new Date(a.d)-new Date(b.d)));
 }
 const _r=render;
