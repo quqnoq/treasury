@@ -198,17 +198,18 @@ function hero(){
   const fl=document.querySelector('#app .flow');if(fl&&!hd.contains(fl))fl.style.display='none';
   const tot=S.classes.reduce((x,k)=>x+kb(k),0),P=new Set(S.classes.map(k=>k.p)).size,mem=S.classes.reduce((x,k)=>x+km(k),0);
   const all=[];S.classes.forEach(k=>k.tx.forEach(x=>all.push(x)));
-  const ins=all.filter(x=>x.t==='in'),outs=all.filter(x=>x.t==='out'),tin=ins.reduce((a,x)=>a+(x.n||0),0),tout=outs.reduce((a,x)=>a+(x.n||0),0);
-  /* bendahara hanya punya transaksi kelasnya sendiri; kelas lain cuma saldo */
-  const sb=S.classes.some(k=>k.ro)?' · kelasmu':'';
+  /* kelas lain (ro) untuk bendahara: pakai total dari ringkasan */
+  let tin=0,tout=0,nin=0,nout=0;
+  S.classes.forEach(k=>{if(k.ro){tin+=k.sumIn||0;tout+=k.sumOut||0;nin+=k.cntIn||0;nout+=k.cntOut||0}
+    else k.tx.forEach(x=>{if(x.t==='in'){tin+=x.n||0;nin++}else if(x.t==='out'){tout+=x.n||0;nout++}})});
   const K=kr(),ks=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(K.r);
   const st=(l,v,n)=>'<div class="kst"><div class="ksl">'+l+'</div><div class="ksv"><span>Rp</span>'+v+'</div><div class="ksn">'+n+'</div></div>';
   const old=document.getElementById('hrc');if(old)old.remove();
   const c=document.createElement('div');c.id='hrc';c.className='hrc';
   c.innerHTML='<h1 class="ktt">Kas Seluruh Kelas</h1><div class="kgr">'
     +st('Saldo',(tot<0?'−':'')+num(Math.abs(tot)),'≈ '+esc(usd(tot)))
-    +st('Pemasukan',num(tin),ins.length+' setoran'+sb)
-    +st('Pengeluaran',num(tout),outs.length+' pengeluaran'+sb)
+    +st('Pemasukan',num(tin),nin?nin+' setoran':'')
+    +st('Pengeluaran',num(tout),nout?nout+' pengeluaran':'')
     +st('Kurs per US$',esc(ks),esc(K.d||''))
     +'</div><div class="hrf">Prodi <b>'+P+'/8</b> · Kelas <b>'+S.classes.length+'</b> · Mahasiswa <b>'+mem+'</b></div>';
   hd.after(c);
@@ -261,7 +262,8 @@ function post(){
   const bal=a=>a.reduce((x,k)=>x+kb(k),0),mem=a=>a.reduce((x,k)=>x+km(k),0);
   const row=(act,id,nm,cells,v,lk)=>`<tr${lk?' class="lk"':` class="ptr" data-act="${act}" data-id="${esc(id)}"`}><td class="tl">${nm}${lk?' <span class="mu">🔒</span>':''}</td>${cells.map(x=>`<td class="r">${x}</td>`).join('')}<td class="r">${rp(v)}</td></tr>`;
   let rows='',head,title,tip;
-  if(!nav.p){title='Prodi';head=['Nama','Kelas','Mhs'];P.forEach(p=>{const a=S.classes.filter(k=>k.p===p);rows+=row('navp',p,esc(p),[a.length,mem(a)],bal(a))});tip=''}
+  if(!nav.p){title='Prodi';head=['Nama','Kelas','Mhs'];/* prodi yang sudah ada isinya di atas */
+P.map((p,i)=>{const a=S.classes.filter(k=>k.p===p);return{p,i,a,v:bal(a),m:mem(a)}}).sort((x,y)=>(y.v-x.v)||(y.m-x.m)||(x.i-y.i)).forEach(z=>{rows+=row('navp',z.p,esc(z.p),[z.a.length,z.m],z.v)});tip=''}
   else if(!nav.s){title=esc(nav.p);head=['Semester','Kelas','Mhs'];for(let i=1;i<=8;i++){const a=S.classes.filter(k=>k.p===nav.p&&k.sem===i);if(a.length||admin)rows+=row('navs',i,'Semester '+i,[a.length,mem(a)],bal(a))}tip='Ketuk semester untuk memilih kelas.'}
   else{title=esc(nav.p)+' · Semester '+nav.s;head=['Kelas','Mhs'];const a=ks.slice().sort((x,y)=>x.kl<y.kl?-1:1);a.forEach(k=>{rows+=row(admin?'open':'mhsclass',k.id,esc(kn(k.kl)),[km(k)],kb(k),k.ro)});tip=isB()?'Hanya kelasmu yang bisa dibuka. Kelas lain terkunci.':admin?'Mode admin aktif. Ketuk kelas untuk mengelola.':'Ketuk kelasmu untuk bayar iuran.'}
   const add=admin&&!isB()?'<button class="g kadd" data-act="newfocus">+ Tambah kelas</button>':'';

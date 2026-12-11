@@ -74,6 +74,10 @@ const ringkas = () => JSON.stringify({
     o.id = c.id;
     o.n = (c.members || []).length;
     o.saldo = saldoOf(c);
+    /* total masuk/keluar supaya bendahara melihat angka seluruh kelas, bukan hanya kelasnya */
+    const tx = c.tx || [], ti = tx.filter(x => x.t === "in"), to = tx.filter(x => x.t === "out");
+    o.mi = ti.reduce((a, x) => a + (x.n || 0), 0); o.ni = ti.length;
+    o.mo = to.reduce((a, x) => a + (x.n || 0), 0); o.no = to.length;
     return o;
   })
 });
@@ -160,7 +164,8 @@ async function pull() {
         const r = JSON.parse(rs.data().json);
         order = r.order || [];
         const others = (r.classes || []).filter(x => x.id !== mine).map(x => ({
-          ...x, members: [], tx: [], ro: true, sumN: x.n || 0, sumSaldo: x.saldo || 0
+          ...x, members: [], tx: [], ro: true, sumN: x.n || 0, sumSaldo: x.saldo || 0,
+          sumIn: x.mi || 0, sumOut: x.mo || 0, cntIn: x.ni || 0, cntOut: x.no || 0
         }));
         all = all.concat(others);
         all.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
