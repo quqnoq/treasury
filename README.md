@@ -116,3 +116,14 @@ Account sign-up (`Enable create`) only needs to be on temporarily while creating
 - After changing files, bump the cache version in `sw.js` (`treasury-vN`) so the changes are picked up.
 - Ledger export: the **Buat ledger.csv** button in Settings generates `data/ledger.csv`. This is temporarily unavailable because `explorer/dcr.js` is incomplete (the file ends in the middle of `dlCsv`); until it is restored, update `data/ledger.csv` by hand.
 - Element ids: the public search panel uses `#psr`. `#sr` is the class view search results container in `app.js`, so do not reuse it for a full-screen overlay.
+
+## 4EVERLAND deployment
+
+The repository includes `.github/workflows/deploy-4everland.yml`. Add these repository Actions secrets:
+
+| Secret | Value |
+|---|---|
+| `FOUREVERLAND_TOKEN` | The 4EVERLAND Hosting API token |
+| `FOUREVERLAND_PROJECT_ID` | The existing 4EVERLAND Hosting project ID |
+
+The workflow deploys `main` automatically and can also be started manually through **Actions > Deploy to 4EVERLAND > Run workflow**.

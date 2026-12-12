@@ -1,0 +1,45 @@
+name: Deploy to 4EVERLAND
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 4everland-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package static site
+        run: |
+          zip -rq treasury.zip . \
+            -x ".git/*" ".github/*"
+
+      - name: Deploy to 4EVERLAND
+        env:
+          FOUR_TOKEN: ${{ secrets.FOUREVERLAND_TOKEN }}
+          FOUR_PROJECT_ID: ${{ secrets.FOUREVERLAND_PROJECT_ID }}
+        run: |
+          test -n "$FOUR_TOKEN" || {
+            echo "::error::FOUREVERLAND_TOKEN belum ditambahkan ke GitHub Actions secrets"
+            exit 1
+          }
+          test -n "$FOUR_PROJECT_ID" || {
+            echo "::error::FOUREVERLAND_PROJECT_ID belum ditambahkan ke GitHub Actions secrets"
+            exit 1
+          }
+          curl --fail-with-body --show-error --silent \
+            -X POST 'https://cli.4everland.org/deploy' \
+            -H "token: $FOUR_TOKEN" \
+            -H 'Accept-Version: 1.0' \
+            -F 'file=@treasury.zip' \
+            -F "projectId=$FOUR_PROJECT_ID"
