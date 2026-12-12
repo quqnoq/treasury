@@ -1,0 +1,44 @@
+name: Deploy ke Pinata
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unggah web ke Pinata
+        env:
+          PINATA_JWT: ${{ secrets.PINATA_JWT }}
+        run: |
+          set -euo pipefail
+          test -n "$PINATA_JWT" || { echo "PINATA_JWT kosong"; exit 1; }
+
+          # Hanya file web yang diunggah (folder tersembunyi dilewati)
+          args=()
+          while IFS= read -r -d '' f; do
+            args+=(-F "file=@\"$f\";filename=\"site/${f#./}\"")
+          done < <(find . -type f \
+            -not -path '*/.*' -not -path './node_modules/*' \
+            \( -name '*.html' -o -name '*.js' -o -name '*.css' \
+               -o -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \
+               -o -name '*.svg' -o -name '*.ico' -o -name '*.webp' \
+               -o -name '*.woff2' -o -name '*.webmanifest' \
+               -o -name 'manifest.json' \) -print0)
+
+          res=$(curl -sS --fail-with-body \
+            -X POST https://api.pinata.cloud/pinning/pinFileToIPFS \
+            -H "Authorization: Bearer $PINATA_JWT" \
+            "${args[@]}" \
+            -F 'pinataMetadata={"name":"kas-treasury"}')
+
+          cid=$(echo "$res" | jq -r '.IpfsHash')
+          echo "CID: $cid"
+          echo "CID: \`$cid\`" >> "$GITHUB_STEP_SUMMARY"
