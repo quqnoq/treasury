@@ -167,8 +167,7 @@ async function render(){
       ${x.w?`<div class="kv"><span>Minggu</span><span>${x.f}–${x.to} (${wk(c,x.f)})</span></div>`:''}
       <div class="kv"><span>Waktu</span><span>${tgl(x.d)}</span></div>
       <div class="kv"><span>Hash</span><span class="hs">${esc(x.h||'-')}</span></div>
-      <div class="kv"><span>Hash sebelumnya</span><span class="hs">${esc(x.p||'-')}</span></div></div>
-      <button class="d full" data-act="deltx" data-id="${x.id}">${armed===x.id?'Yakin hapus blok ini?':'Hapus blok'}</button>`}
+      <div class="kv"><span>Hash sebelumnya</span><span class="hs">${esc(x.p||'-')}</span></div></div>`}
     }else if(det&&det.k==='mem'){
       const m=c.members.find(z=>z.id===det.id);
       if(!m){det=null}else{h+=`<button class="g" data-act="back" style="margin-bottom:10px">‹ Kembali</button><div class="card"><div class="row sp"><div class="row"><span class="av">${ini(m.name)}</span><div><div class="nm" style="font-size:17px">${esc(m.name)}</div><div class="mu">${esc(m.nim||'Tanpa NIM')}</div></div></div>${pill(m)}</div>
@@ -270,7 +269,6 @@ $('app').addEventListener('click',async e=>{
   else if(act==='bulk'){val('bm').split('\n').forEach(l=>{const p=l.split(/[,;\t]/).map(s=>s.trim());if(p[0])c.members.push({id:uid(),name:p[0],nim:p[1]||'',pid:(p[2]||'').toUpperCase(),w:0})})}
   else if(act==='delm'){if(armed!==id){armed=id;render();return}c.members=c.members.filter(x=>x.id!==id);armed=null}
   else if(act==='addout'){const n=parseInt(val('en'));if(!n||n<=0){msg='Isi jumlah pengeluaran.'}else{c.tx.push({id:uid(),t:'out',n,note:val('ek')||'Pengeluaran',d:now,...(val('ep')?{proof:val('ep')}:{})});await rechain(c);msg='Pengeluaran tersimpan.'}}
-  else if(act==='deltx'){if(armed!==id){armed=id;render();return}const x=c.tx.find(t=>t.id===id);if(x&&x.m){const m=c.members.find(z=>z.id===x.m);if(m)m.w=Math.max(0,m.w-x.w)}c.tx=c.tx.filter(t=>t.id!==id);await rechain(c);armed=null;det=null;msg='Blok dihapus.'}
   else if(act==='setsave'){const nn=val('sn').toUpperCase();if(nn&&S.classes.some(k=>k.id!==c.id&&k.name.toLowerCase()===nn.toLowerCase())){msg='Nama kelas sudah dipakai kelas lain.';render();return}if(nn)c.name=nn;c.tarif=parseInt(val('st'))||c.tarif;c.pen=val('sp');c.start=val('ss')||c.start;msg='Pengaturan tersimpan.'}
   else if(act==='csv'){await dlf('rekap-'+c.name.replace(/\W+/g,'-')+'-bln'+per+'.csv',csvData(c));save();render();return}
   else if(act==='txt'){const t=$('tx');t.style.display='block';t.value=csvData(c).slice(1);t.rows=8;t.select();return}

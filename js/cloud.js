@@ -23,7 +23,7 @@ function mk(txt, bottom, bg) {
   return b;
 }
 const st = document.createElement("style");
-st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}.tile.terkunci{opacity:.55;pointer-events:none;cursor:not-allowed}body.role-bendahara [data-act=\"deltx\"],body.role-bendahara [data-act=\"delm\"],body.role-bendahara [data-act=\"setsave\"]{display:none!important}";
+st.textContent = "body:has(.sheet) .cloudbtn{display:none!important}.tile.terkunci{opacity:.55;pointer-events:none;cursor:not-allowed}body.role-bendahara [data-act=\"delm\"],body.role-bendahara [data-act=\"setsave\"]{display:none!important}";
 document.head.appendChild(st);
 const btn = mk("Masuk", 84, "#2970ff");
 /* tombol melayang disembunyikan; tetap ada di DOM agar menu bisa memakainya */
@@ -207,13 +207,6 @@ async function push() {
     if (role === "dev") {
       if (nm !== lastM) ops.push(b => b.set(doc(db, "meta", "app"), { json: nm, updated: Date.now() }));
       if (nr !== lastR) ops.push(b => b.set(doc(db, "meta", "ringkasan"), { json: nr, updated: Date.now() }));
-      const ids = new Set(S.classes.map(c => c.id));
-      for (const k in lastC) {
-        if (ids.has(k)) continue;
-        ops.push(b => b.delete(doc(db, "kelas", k)));
-        for (const t in (lastT[k] || {})) ops.push(b => b.delete(doc(db, "kelas", k, "trx", t)));
-        delete nc[k];
-      }
     }
     for (const c of S.classes) {
       if (c.ro) continue;
@@ -232,16 +225,10 @@ async function push() {
         if (!(x.id in old)) {
           d.by = me; d.ts = serverTimestamp();
           ops.push(b => b.set(r, d));
-        } else if (role === "dev" && old[x.id] !== cur[x.id]) {
-          ops.push(b => b.set(r, d, { merge: true }));
         }
       });
-      if (role === "dev") {
-        for (const t in old) if (!(t in cur)) ops.push(b => b.delete(doc(db, "kelas", k, "trx", t)));
-        nt[k] = cur;
-      } else {
-        nt[k] = Object.fromEntries(Object.entries(cur).map(([id, s]) => [id, id in old ? old[id] : s]));
-      }
+      /* riwayat transaksi hanya bertambah: yang sudah tercatat tidak diubah atau dihapus, juga oleh dev */
+      nt[k] = { ...cur, ...old };
     }
     if (!ops.length) { busy = false; return; }
     for (let i = 0; i < ops.length; i += 400) {
