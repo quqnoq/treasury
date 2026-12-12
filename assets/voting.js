@@ -1,4 +1,4 @@
-import { auth, db } from "../firebase.js";
+import { auth, db } from "../js/firebase.js";
 import { collection, doc, addDoc, getDoc, onSnapshot, query, where, orderBy, limit, writeBatch, increment, serverTimestamp, updateDoc }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 

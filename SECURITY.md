@@ -19,7 +19,7 @@ A public repository and GitHub Pages are not private storage. Do not put names, 
 
 Before deploying:
 
-1. Confirm the administrator UID in `cloud.js` and `firestore.rules` is the intended account.
+1. Confirm the administrator UID in `js/cloud.js` and `firestore.rules` is the intended account.
 2. Test the rules against the active Firebase project with the Firestore Emulator or Rules Playground. Cover anonymous reads/writes, cross-class reads/writes, self-promotion, malformed transaction fields, treasurer append, and administrator operations.
 3. Confirm the deployed schema and any legacy `kas/main` migration needs. This ruleset intentionally denies access to `kas/**`.
 4. Deploy the rules in Firebase Console or with the Firebase CLI. Committing this file does **not** deploy it.
