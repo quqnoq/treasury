@@ -1,6 +1,7 @@
 const K='kaskelas.v2';let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.classes))S={classes:[],cur:null};S.cur=null;S.classes.forEach(k=>{k.name=String(k.name||'').toUpperCase()});if(!S.classes.length&&!S.seeded){S.seeded=1;S.classes.push({id:'si1',name:'SISTEM INFORMASI',tarif:5000,pen:'',start:'2026-09',members:[],tx:[]})}
+window.S=S;
 let view='pick',admin=false,login=false,tab='home',det=null,armed=null,sel=null,msg='',mhs=null,q='',per=1,win=0,DL=null,zoom='all';
 const applyTheme=()=>{const t=S.theme||'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};applyTheme();
 try{window.claude&&claude.use&&claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}

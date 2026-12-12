@@ -446,14 +446,16 @@ function menu(){
   const old=document.getElementById('hm');if(old){old.remove();return}
   const cbs=document.querySelectorAll('.cloudbtn'),cb=cbs[0],mg=cbs[1],th=S.theme||'light',o=document.createElement('div');o.id='hm';
   const lg=!!window.cloudRole,stt=/^(Tersimpan|Gagal)/.test(window.cloudStatus||'')?window.cloudStatus:'';
-  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">Beranda</button><button data-m="page" data-u="info/cara-bayar.html">Cara bayar</button><button data-m="page" data-u="info/voting.html">Voting</button><button data-m="page" data-u="info/keamanan.html">Keamanan dan verifikasi</button><button data-m="page" data-u="info/privasi.html">Privasi</button><button data-m="page" data-u="info/layanan.html">Ketentuan layanan</button><button data-m="page" data-u="info/tentang.html">Tentang</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">Akun bendahara</button>':'')+'<div class="hml">Bahasa</div><div class="hmt"><button class="on" data-m="lang" data-v="id">Indonesia</button><button data-m="lang" data-v="en">English</button></div><div class="hml">Tema</div><div class="hmt">'+[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?'Keluar':'Masuk admin')+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
+  const en=S.lang==='en';
+  const tr=(id,enText)=>en?enText:id;
+  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">'+tr('Beranda','Home')+'</button><button data-m="page" data-u="info/cara-bayar.html">'+tr('Cara bayar','How to pay')+'</button><button data-m="page" data-u="info/voting.html">Voting</button><button data-m="page" data-u="info/keamanan.html">'+tr('Keamanan dan verifikasi','Security and verification')+'</button><button data-m="page" data-u="info/privasi.html">'+tr('Privasi','Privacy')+'</button><button data-m="page" data-u="info/layanan.html">'+tr('Ketentuan layanan','Terms of service')+'</button><button data-m="page" data-u="info/tentang.html">'+tr('Tentang','About')+'</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">'+tr('Akun bendahara','Treasurer accounts')+'</button>':'')+'<div class="hml">'+tr('Bahasa','Language')+'</div><div class="hmt"><button class="'+(!en?'on':'')+'" data-m="lang" data-v="id">Indonesia</button><button class="'+(en?'on':'')+'" data-m="lang" data-v="en">English</button></div><div class="hml">'+tr('Tema','Theme')+'</div><div class="hmt">'+[['auto','Otomatis','Automatic'],['light','Terang','Light'],['dark','Gelap','Dark']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?tr('Keluar','Logout'):tr('Masuk admin','Admin login'))+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
   document.body.appendChild(o);
   o.addEventListener('click',e=>{
     const b=e.target.closest('[data-m]');
     if(!b){o.remove();return}
     const m=b.dataset.m;o.remove();
     if(m==='page'){location.href=b.dataset.u}
-    else if(m==='lang'){if(b.dataset.v==='en')location.href='info/about-en.html'}
+    else if(m==='lang'){S.lang=b.dataset.v==='en'?'en':'id';save();if(window.TreasuryI18n)TreasuryI18n.setLanguage(S.lang);applyTheme();render()}
     else if(m==='home'){const x=document.querySelector('#app .brand');if(x)x.click()}
     else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();render()}
     else if(m==='mgr'&&mg)mg.click();
