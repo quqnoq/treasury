@@ -113,11 +113,28 @@ async function loadTx(k) {
   return a;
 }
 
+/* mahasiswa yang ditambahkan bendahara disimpan di kelas/{k}/mhs */
+let lastA = {}, mhs = {};
+async function loadMhs(c) {
+  mhs[c.id] = new Set();
+  try {
+    const s = await getDocs(collection(db, "kelas", c.id, "mhs"));
+    const ada = new Set((c.members = c.members || []).map(m => m.id));
+    s.forEach(d => {
+      mhs[c.id].add(d.id);
+      if (ada.has(d.id)) return;
+      const x = d.data();
+      c.members.push({ id: d.id, name: x.name, nim: x.nim, pid: x.pid, w: 0 });
+    });
+  } catch (e) { console.warn("daftar mahasiswa tambahan tidak terbaca", e); }
+}
+
 function mark() {
   lastM = role === "dev" ? mdoc() : "";
-  lastC = {}; lastT = {};
+  lastC = {}; lastT = {}; lastA = {};
   S.classes.forEach(c => {
     if (c.ro) return;
+    lastA[c.id] = new Set(c.members.map(m => m.id));
     lastC[c.id] = cdoc(c);
     lastT[c.id] = Object.fromEntries(c.tx.map((x, i) => [x.id, sig(x, i)]));
   });
@@ -153,7 +170,7 @@ async function pull() {
         o.classes.forEach(c => { c.tx = c.tx || []; keepLocal(c); });
         S = o; saveLocal(); applyTheme();
       }
-      lastM = ""; lastC = {}; lastT = {}; lastR = "";
+      lastM = ""; lastC = {}; lastT = {}; lastR = ""; lastA = {}; mhs = {};
       ready = true;
       push();
       return;
@@ -165,13 +182,14 @@ async function pull() {
     const classes = [];
     ks.forEach(d => classes.push(JSON.parse(d.data().json)));
     classes.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    for (const c of classes) { c.tx = await loadTx(c.id); fixW(c); keepLocal(c); }
+    for (const c of classes) { await loadMhs(c); c.tx = await loadTx(c.id); fixW(c); keepLocal(c); }
     S = { ...meta, pin: S.pin, cur: null, classes };
     lastR = "";
   } else {
     const cs = await getDoc(doc(db, "kelas", mine));
     if (!cs.exists()) throw new Error("kelas belum ada di server");
     const c = JSON.parse(cs.data().json);
+    await loadMhs(c);
     c.tx = await loadTx(mine); fixW(c); keepLocal(c);
     // kelas lain: hanya ringkasan, tampil tapi tidak bisa dibuka
     let all = [c], order = [];
@@ -208,11 +226,33 @@ async function push() {
       if (nm !== lastM) ops.push(b => b.set(doc(db, "meta", "app"), { json: nm, updated: Date.now() }));
       if (nr !== lastR) ops.push(b => b.set(doc(db, "meta", "ringkasan"), { json: nr, updated: Date.now() }));
     }
+    /* bendahara: mahasiswa baru dikirim terpisah, supaya kalau ditolak tidak membatalkan transaksi */
+    if (role === "bendahara") {
+      const c = S.classes.find(x => x.id === mine);
+      const baru = c ? c.members.filter(m => !(lastA[mine] || new Set()).has(m.id)) : [];
+      if (baru.length) {
+        try {
+          for (let i = 0; i < baru.length; i += 400) {
+            const b = writeBatch(db);
+            baru.slice(i, i + 400).forEach(m => b.set(doc(db, "kelas", mine, "mhs", m.id),
+              { name: m.name, nim: m.nim || "", pid: m.pid || "", by: me, ts: serverTimestamp() }));
+            await b.commit();
+          }
+          baru.forEach(m => lastA[mine].add(m.id));
+          setStatus("Tersimpan");
+        } catch (e) {
+          console.error(e);
+          setStatus("Gagal simpan mahasiswa");
+        }
+      }
+    }
     for (const c of S.classes) {
       if (c.ro) continue;
       const k = c.id;
-      /* dev menulis semua kelas; bendahara hanya dokumen kelasnya sendiri (daftar mahasiswa) */
-      if (role === "dev" || (role === "bendahara" && k === mine)) {
+      /* dokumen kelas hanya boleh ditulis dev; minggu lunas dihitung ulang dari transaksi */
+      if (role === "dev") {
+        const ada = new Set(c.members.map(m => m.id));
+        for (const id of (mhs[k] || [])) if (!ada.has(id)) ops.push(b => b.delete(doc(db, "kelas", k, "mhs", id)));
         const j = cdoc(c);
         if (j !== lastC[k]) { ops.push(b => b.set(doc(db, "kelas", k), { json: j, updated: Date.now() })); nc[k] = j; }
       }
