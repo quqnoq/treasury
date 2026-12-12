@@ -1,11 +1,11 @@
 import { auth, db } from "../js/firebase.js";
-import { collection, doc, addDoc, getDoc, onSnapshot, query, where, orderBy, limit, writeBatch, increment, serverTimestamp, updateDoc }
+import { collection, doc, addDoc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, writeBatch, increment, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const root = document.getElementById("voting"), app = document.getElementById("app");
 if (root && app) {
 root.className = "card";
-const V = collection(db, "votes"), P0 = "0".repeat(64);
+const V = collection(db, "votes"), VP = collection(db, "votes_public"), P0 = "0".repeat(64);
 const F = t => new Date(t).toLocaleString("id-ID"),
 E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])),
 R = t => { if (!t) return ""; const s = (Date.now() - t) / 1e3; return s < 60 ? "baru saja" : s < 3600 ? (s / 60 | 0) + " mnt" : s < 86400 ? (s / 3600 | 0) + " jam" : (s / 86400 | 0) + " hari"; },
@@ -16,15 +16,16 @@ TK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ea580
 const tm = x => x.t && x.t.toMillis ? x.t.toMillis() : 0;
 const N = () => S.classes.length, Q = () => Math.floor(N() / 2) + 1;   /* 1 kelas = 1 bendahara = 1 suara */
 const key = x => JSON.stringify([x.seq, x.id, x.judul, x.kat, x.by, x.y, x.n, tm(x)]);
+const publicKey = x => JSON.stringify([x.seq, x.id, x.judul, x.kat, x.y, x.n, tm(x)]);
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
-let role = null, mine = null, run = null, seal = [], myb = null, ready = false, sealing = false, note = "", okc = null, unsubs = [];
+let role = null, mine = null, run = null, seal = [], myb = null, ready = false, sealing = false, syncing = false, note = "", okc = null, unsubs = [];
 
 /* bukti timestamp Bitcoin (OpenTimestamps) ditulis Worker ke field `ots` (string JSON); tidak ikut dalam hash rantai */
 const ots = x => { try { return x.ots ? JSON.parse(x.ots) : null; } catch (e) { return null; } };
 const otsTxt = x => { const o = ots(x); return !o ? "belum dicap" : o.hash !== x.hash ? "bukti tidak cocok" : o.st === "ok" ? "terkunci di Bitcoin" : "menunggu blok Bitcoin"; };
 const it = x => { const o = ots(x), ok = !!(o && o.st === "ok" && o.hash === x.hash); return `<div class="vi"><div class="vh"><b style="flex:1">#${x.seq} · ${E(x.kat)}</b><span class="vk">${E(x.hash.slice(0, 4))}…${E(x.hash.slice(-4))} ${ok ? LK : CL}</span></div>
 <div class="${x.status === "lolos" ? "vo" : "vn"}">${x.status === "lolos" ? "✓ Lolos" : "✕ Ditolak"} · ${x.y}/${x.tot || N()} · ${R(x.sealed)}</div>
-<div class="vm">voting ke-${x.seq}<br>judul: ${E(x.judul)}<br>waktu: ${F(tm(x))}<br>hash: ${E(x.hash)}<br>sebelumnya: ${E(x.prev)}<br>pengaju: ${E(x.nama)} · bitcoin: ${otsTxt(x)}${ok ? ` · <a href="#" data-a="o" data-id="${E(x.id)}">unduh .ots</a>` : ""}</div></div>`; };
+<div class="vm">voting ke-${x.seq}<br>judul: ${E(x.judul)}<br>waktu: ${F(tm(x))}<br>hash: ${E(x.hash)}<br>sebelumnya: ${E(x.prev)}<br>pengaju: Bendahara · bitcoin: ${otsTxt(x)}${ok ? ` · <a href="#" data-a="o" data-id="${E(x.id)}">unduh .ots</a>` : ""}</div></div>`; };
 
 function draw() {
   const kv = root.querySelector("#vj"), keep = kv ? kv.value : "";
@@ -49,13 +50,21 @@ function draw() {
 
 /* dev mengesahkan voting yang sudah lolos/gagal: hash dihitung dari blok sebelumnya + nomor urut */
 async function chk() {
-  if (role !== "dev" || !run || !ready || !run.t || sealing) return;
+  if (role !== "dev" || !run || run.status !== "berjalan" || !ready || !run.t || sealing || syncing) return;
   const q = Q(), pass = run.y >= q, fail = run.n > N() - q;
   if (!pass && !fail) return;
   sealing = true;
   try {
     const l = seal[0], seq = l ? l.seq + 1 : 1, prev = l ? l.hash : P0, hash = await sha(prev + key({ ...run, seq }));
-    await updateDoc(run.ref, { status: pass ? "lolos" : "ditolak", seq, prev, hash, sealed: Date.now(), tot: N() });
+    const status = pass ? "lolos" : "ditolak", pubPrev = l ? l.pubHash : P0;
+    const pubHash = await sha(pubPrev + publicKey({ ...run, id: run.id, seq }));
+    const batch = writeBatch(db);
+    batch.update(run.ref, { status, seq, prev, hash, sealed: Date.now(), tot: N() });
+    batch.set(doc(db, "votes_public", run.id), {
+      judul: run.judul, kat: run.kat, y: run.y, n: run.n, status, t: run.t,
+      seq, prev, hash, sealed: Date.now(), tot: N(), pubPrev, pubHash
+    });
+    await batch.commit();
   } catch (e) { note = "Gagal mengesahkan: " + (e.code || e.message); draw(); }
   sealing = false;
 }
@@ -64,9 +73,50 @@ async function verify() {
   const a = [...seal].reverse();
   okc = true;
   for (let i = 0; i < a.length; i++) {
-    if (await sha(a[i].prev + key(a[i])) !== a[i].hash || (i && (a[i].prev !== a[i - 1].hash || a[i].seq !== a[i - 1].seq + 1))) { okc = false; break; }
+    if (await sha(a[i].pubPrev + publicKey(a[i])) !== a[i].pubHash || (i && (a[i].pubPrev !== a[i - 1].pubHash || a[i].seq !== a[i - 1].seq + 1))) { okc = false; break; }
   }
   draw();
+}
+
+async function syncPublicHistory() {
+  if (role !== "dev" || syncing) return;
+  syncing = true;
+  let synced = false;
+  try {
+    const snap = await getDocs(query(V, where("seq", ">", 0), orderBy("seq", "asc")));
+    let pubPrev = P0, batch = writeBatch(db), count = 0;
+    for (const d of snap.docs) {
+      const x = { id: d.id, ...d.data() };
+      const pubHash = await sha(pubPrev + publicKey(x));
+      const safe = {
+        judul: x.judul, kat: x.kat, y: x.y, n: x.n, status: x.status, t: x.t,
+        seq: x.seq, prev: x.prev, hash: x.hash, sealed: x.sealed, tot: x.tot,
+        pubPrev, pubHash
+      };
+      if (typeof x.ots === "string") safe.ots = x.ots;
+      if (Number.isInteger(x.otsAt)) safe.otsAt = x.otsAt;
+      batch.set(doc(db, "votes_public", d.id), safe);
+      pubPrev = pubHash;
+      if (++count === 400) {
+        await batch.commit();
+        batch = writeBatch(db);
+        count = 0;
+      }
+    }
+    if (count) await batch.commit();
+    const projected = await getDocs(query(VP, where("seq", ">", 0), orderBy("seq", "desc"), limit(30)));
+    seal = projected.docs.map(d => ({ id: d.id, ...d.data() }));
+    ready = true;
+    okc = null;
+    synced = true;
+    draw();
+  } catch (e) {
+    note = "Gagal memperbarui riwayat voting publik: " + (e.code || e.message);
+    draw();
+  } finally {
+    syncing = false;
+    if (synced) chk();
+  }
 }
 
 function dl(id) {
@@ -108,9 +158,10 @@ function sub() {
     if (run && role === "bendahara") getDoc(doc(db, "votes", run.id, "b", auth.currentUser.uid)).then(x => { myb = x.exists() ? x.data() : null; draw(); }).catch(() => {});
     draw(); chk();
   }, er));
-  unsubs.push(onSnapshot(query(V, where("seq", ">", 0), orderBy("seq", "desc"), limit(30)), s => {
+  unsubs.push(onSnapshot(query(VP, where("seq", ">", 0), orderBy("seq", "desc"), limit(30)), s => {
     seal = s.docs.map(d => ({ id: d.id, ...d.data() })); ready = true; okc = null; draw(); chk(); mount();
   }, er));
+  if (role === "dev") syncPublicHistory();
 }
 
 /* layar awal, tepat di bawah isi halaman: dev/bendahara selalu, pengunjung publik hanya jika sudah ada riwayat */

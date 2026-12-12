@@ -81,6 +81,9 @@ The site is static (GitHub Pages). Data lives in Firebase, and access is enforce
 | `js/home.js` | tiered home page, history table, search panel (`#psr`), chart |
 | `js/cloud.js` | Firebase login, per-class sync, treasurer account management |
 | `js/firebase.js` | Firebase config |
+| `firestore.rules` | Firestore access control |
+| `firebase.json` | Firebase CLI rules configuration |
+| `assets/voting.js` | Voting UI and privacy-safe public history projection |
 | `sw.js` | service worker (network-first) |
 | `CNAME` | custom domain for GitHub Pages (do not delete) |
 | `assets/` | voting interface assets |
@@ -95,7 +98,7 @@ The root keeps `index.html`, GitHub Pages configuration, PWA files and icons so 
 
 1. Create a Firebase project and enable **Authentication** (Email/Password) and **Firestore**.
 2. Fill in the config in `js/firebase.js`, and replace the dev UID in `js/cloud.js` and in the Firestore rules.
-3. Publish the Firestore rules. The transaction rule (`trxOk`) must list every field a treasurer may write, including the optional `proof`, otherwise saving a transaction with that field is rejected.
+3. Deploy the Firestore rules with `firebase deploy --only firestore:rules --project treasury-class`. Verify the project and admin/bot UIDs first. Public voting history is copied to `votes_public` without the proposer UID or name; sign in as dev once after deploying to publish existing finalized votes.
 4. Enable GitHub Pages from the `main` branch.
 5. Sign in as dev, then create classes and treasurer accounts with the **Bendahara** (Treasurer) button.
 

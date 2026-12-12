@@ -1,0 +1,232 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dev() {
+      return request.auth != null
+        && request.auth.uid == 'GjD1n9bQO6PnsBA4PHhSyq3zDWC2';
+    }
+
+    function bot() {
+      return request.auth != null
+        && request.auth.uid == 'fjvgpvxtHObsraYTMJWXZBZj2M33';
+    }
+
+    function hasRole() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function bend(k) {
+      return hasRole()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'bendahara'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.kelas == k;
+    }
+
+    function bendAny() {
+      return hasRole()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'bendahara';
+    }
+
+    function trxOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['t','n','w','m','f','to','note','d','p','h','i','by','ts','proof'])
+        && d.keys().hasAll(['t','n','d','i','by','ts'])
+        && d.t in ['in','out']
+        && d.n is int && d.n > 0 && d.n <= 1000000000
+        && d.i is int && d.i >= 0 && d.i <= 1000000
+        && d.d is string && d.d.size() <= 40
+        && d.by == request.auth.uid
+        && d.ts == request.time
+        && (!('w' in d) || (d.w is int && d.w >= 0 && d.w <= 10000))
+        && (!('m' in d) || (d.m is string && d.m.size() <= 100))
+        && (!('f' in d) || (d.f is int && d.f >= 0 && d.f <= 100000))
+        && (!('to' in d) || (d.to is int && d.to >= 0 && d.to <= 100000))
+        && (!('note' in d) || (d.note is string && d.note.size() <= 500))
+        && (!('p' in d) || (d.p is string && d.p.size() <= 128))
+        && (!('h' in d) || (d.h is string && d.h.size() <= 128))
+        && (!('proof' in d) || (d.proof is string && d.proof.size() <= 2000));
+    }
+
+    function classOk() {
+      return request.resource.data.keys().hasOnly(['json','updated'])
+        && request.resource.data.keys().hasAll(['json','updated'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() <= 700000
+        && request.resource.data.updated is number;
+    }
+
+    function publicVoteOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['judul','kat','y','n','status','t','seq','prev','hash','sealed','tot','pubPrev','pubHash','ots','otsAt'])
+        && d.keys().hasAll(['judul','kat','y','n','status','t','seq','prev','hash','sealed','tot','pubPrev','pubHash'])
+        && d.judul is string && d.judul.size() > 0 && d.judul.size() <= 80
+        && d.kat in ['Pengeluaran','Pergantian akses','Lainnya']
+        && d.y is int && d.y >= 0
+        && d.n is int && d.n >= 0
+        && d.status in ['lolos','ditolak']
+        && d.t is timestamp
+        && d.seq is int && d.seq > 0
+        && d.prev is string && d.prev.size() == 64
+        && d.hash is string && d.hash.size() == 64
+        && d.sealed is int
+        && d.tot is int && d.tot > 0
+        && d.pubPrev is string && d.pubPrev.size() == 64
+        && d.pubHash is string && d.pubHash.size() == 64
+        && (!('ots' in d) || (d.ots is string && d.ots.size() <= 20000))
+        && (!('otsAt' in d) || d.otsAt is int);
+    }
+
+    match /users/{u} {
+      allow read: if dev() || (request.auth != null && request.auth.uid == u);
+      allow write: if dev();
+    }
+
+    match /meta/ringkasan {
+      allow read: if true;
+      allow write: if dev();
+    }
+
+    match /pub/{k} {
+      allow read: if true;
+      allow create, update: if (dev() || bend(k)) && classOk();
+      allow delete: if dev();
+    }
+
+    match /meta/{d} {
+      allow read, write: if dev();
+    }
+
+    match /kas/{d} {
+      allow read, write: if dev();
+    }
+
+    match /kelas/{k} {
+      allow read: if dev() || bend(k);
+      allow create, update: if dev() && classOk();
+      allow delete: if dev();
+
+      match /mhs/{m} {
+        allow read: if dev() || bend(k);
+        allow create: if bend(k)
+          && m.matches('[A-Za-z0-9_-]{1,100}')
+          && request.resource.data.keys().hasOnly(['name','nim','pid','by','ts'])
+          && request.resource.data.keys().hasAll(['name','nim','pid','by','ts'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.nim is string
+          && request.resource.data.nim.size() <= 40
+          && request.resource.data.pid is string
+          && request.resource.data.pid.size() <= 20
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.ts == request.time;
+        allow update: if false;
+        allow delete: if dev();
+      }
+
+      match /trx/{t} {
+        allow read: if dev() || bend(k);
+        allow create: if bend(k) && trxOk()
+          && t.matches('[A-Za-z0-9_-]{1,100}');
+        allow update, delete: if false;
+      }
+    }
+
+    match /votes/{id} {
+      allow read: if dev() || bendAny();
+      allow create: if (dev() || bendAny())
+        && request.resource.data.keys().hasOnly(['judul','kat','by','nama','y','n','status','t'])
+        && request.resource.data.keys().hasAll(['judul','kat','by','nama','y','n','status','t'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.y == 0
+        && request.resource.data.n == 0
+        && request.resource.data.status == 'berjalan'
+        && request.resource.data.judul is string
+        && request.resource.data.judul.size() > 0
+        && request.resource.data.judul.size() <= 80
+        && request.resource.data.kat in ['Pengeluaran','Pergantian akses','Lainnya']
+        && request.resource.data.nama is string
+        && request.resource.data.nama.size() <= 120
+        && request.resource.data.t == request.time;
+      allow update: if
+        (bendAny()
+          && resource.data.status == 'berjalan'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['y','n'])
+          && !exists(/databases/$(database)/documents/votes/$(id)/b/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/votes/$(id)/b/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/votes/$(id)/b/$(request.auth.uid)).data.v is bool
+          && getAfter(/databases/$(database)/documents/votes/$(id)/b/$(request.auth.uid)).data.kelas
+             == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.kelas
+          && (
+            (getAfter(/databases/$(database)/documents/votes/$(id)/b/$(request.auth.uid)).data.v
+              && request.resource.data.y == resource.data.y + 1
+              && request.resource.data.n == resource.data.n)
+            ||
+            (!getAfter(/databases/$(database)/documents/votes/$(id)/b/$(request.auth.uid)).data.v
+              && request.resource.data.n == resource.data.n + 1
+              && request.resource.data.y == resource.data.y)
+          ))
+        ||
+        (dev()
+          && resource.data.status == 'berjalan'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','seq','prev','hash','sealed','tot'])
+          && request.resource.data.status in ['lolos','ditolak']
+          && request.resource.data.seq is int && request.resource.data.seq > 0
+          && request.resource.data.prev is string && request.resource.data.prev.size() == 64
+          && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+          && request.resource.data.sealed is int
+          && request.resource.data.tot is int && request.resource.data.tot > 0)
+        ||
+        (bot()
+          && resource.data.seq is int && resource.data.seq > 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ots','otsAt'])
+          && (!request.resource.data.keys().hasAny(['ots']) || (request.resource.data.ots is string && request.resource.data.ots.size() <= 20000))
+          && (!request.resource.data.keys().hasAny(['otsAt']) || request.resource.data.otsAt is int));
+
+      match /b/{u} {
+        allow read: if dev() || bendAny();
+        allow create: if bendAny()
+          && u == request.auth.uid
+          && request.resource.data.keys().hasOnly(['v','kelas','ts'])
+          && request.resource.data.keys().hasAll(['v','kelas','ts'])
+          && request.resource.data.v is bool
+          && request.resource.data.ts == request.time
+          && request.resource.data.kelas
+             == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.kelas
+          && get(/databases/$(database)/documents/votes/$(id)).data.status == 'berjalan'
+          && getAfter(/databases/$(database)/documents/votes/$(id)).data.y
+             == get(/databases/$(database)/documents/votes/$(id)).data.y
+             + (request.resource.data.v ? 1 : 0)
+          && getAfter(/databases/$(database)/documents/votes/$(id)).data.n
+             == get(/databases/$(database)/documents/votes/$(id)).data.n
+             + (request.resource.data.v ? 0 : 1)
+          && getAfter(/databases/$(database)/documents/votes/$(id)).data.status == 'berjalan';
+      }
+
+      match /b/{ballot=**} {
+        allow update, delete: if false;
+      }
+    }
+
+    match /votes_public/{id} {
+      allow read: if true;
+      allow create, update: if dev() && publicVoteOk()
+        || (bot()
+          && publicVoteOk()
+          && resource.data.seq is int && resource.data.seq > 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ots','otsAt'])
+          && (!request.resource.data.keys().hasAny(['ots']) || (request.resource.data.ots is string && request.resource.data.ots.size() <= 20000))
+          && (!request.resource.data.keys().hasAny(['otsAt']) || request.resource.data.otsAt is int));
+      allow delete: if dev();
+    }
+
+    match /log/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ts == request.time;
+      allow read: if dev();
+      allow update, delete: if false;
+    }
+  }
+}
