@@ -123,6 +123,23 @@ function mark() {
   });
 }
 
+/* ---------- muat ringkasan untuk pengunjung umum (tanpa login) ---------- */
+async function pullPublic() {
+  const rs = await getDoc(doc(db, "meta", "ringkasan"));
+  if (!rs.exists()) return;
+  const r = JSON.parse(rs.data().json);
+  const order = r.order || [];
+  const cls = (r.classes || []).map(x => ({
+    ...x, members: [], tx: [], ro: true,
+    sumN: x.n || 0, sumSaldo: x.saldo || 0,
+    sumIn: x.mi || 0, sumOut: x.mo || 0,
+    cntIn: x.ni || 0, cntOut: x.no || 0
+  }));
+  cls.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  S = { ...S, cur: null, classes: cls };
+  saveLocal(); applyTheme();
+}
+
 /* ---------- muat dari server ---------- */
 async function pull() {
   if (role === "dev") {
@@ -256,6 +273,7 @@ onAuthStateChanged(auth, async user => {
   if (!user) {
     role = null; mine = null; window.cloudRole = null; window.cloudMine = null;
     scrub();
+    try { await pullPublic(); } catch (e) { console.warn("ringkasan publik gagal", e); }
     setStatus("Masuk");
     mgr.style.display = "none";
     render();
