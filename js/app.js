@@ -155,7 +155,7 @@ async function render(){
     h+='</div>';
   }else{
     const inn=sum(c,'in'),out=sum(c,'out');
-    h=`<div class="hd lengket"><div class="top"><div class="brand">${LOGO}Treasury</div></div>${tab==='home'&&!det?'<input id="srch" class="srch" placeholder="Cari ID atau keterangan">':''}</div><div class="pad">`;
+    h=`<div class="hd lengket kls"><div class="top"><div class="brand">${LOGO}Treasury</div></div>${tab==='home'&&!det?'<input id="srch" class="srch" placeholder="Cari ID atau keterangan">':''}</div><div class="pad">`;
     if(det&&det.k==='tx'){
       const i=c.tx.findIndex(x=>x.id===det.id),x=c.tx[i];
       if(!x){det=null}else{const m=c.members.find(z=>z.id===x.m);
@@ -180,6 +180,7 @@ async function render(){
       det=null;
       if(tab==='home'){
         const cm=curM(c),ln=c.members.filter(m=>m.w>=cm*4).length,tot=c.members.length,pc=tot?Math.round(ln/tot*100):0,v=await verify(c);
+        h+=`<div class="kjd"><h1>${esc(c.p||c.name)}</h1>${c.p?`<div class="mu">Semester ${c.sem} · Kelas ${esc(String(c.kl).replace(/ S$/,' Siang').replace(/ M$/,' Malam'))}</div>`:''}</div>`;
         h+=`<div class="stats"><div class="st"><div class="mu">Saldo dana</div><div class="v">${rpS(inn-out)}</div><div class="mu sm">≈ ${usd(inn-out)}</div></div><div class="st o"><div class="mu">Pemasukan</div><div class="v">${rpS(inn)}</div></div><div class="st b"><div class="mu">Pengeluaran</div><div class="v">${rpS(out)}</div></div><div class="st n"><div class="mu">Blok · Mahasiswa</div><div class="v">${c.tx.length} · ${tot}</div></div></div>
         <div id="sr"></div>
         <div class="card"><div class="row sp"><b>Saldo dari waktu ke waktu</b></div>${chart(c)}</div>
