@@ -64,8 +64,15 @@ const mdoc = () => {
   o.order = S.classes.map(c => c.id);
   return JSON.stringify(o);
 };
-/* ringkasan: hanya angka total, tanpa nama mahasiswa dan tanpa transaksi */
+/* ringkasan publik: angka total dan transaksi dengan ID publik, tanpa nama atau NIM */
 const saldoOf = c => c.tx.reduce((a, x) => a + (x.t === "out" ? -1 : x.t === "in" ? 1 : 0) * (x.n || 0), 0);
+const txPublik = c => (c.tx || []).map(x => {
+  const t = {};
+  ["id", ...F].forEach(f => { if (x[f] !== undefined) t[f] = x[f]; });
+  const m = (c.members || []).find(m => m.id === x.m);
+  if (m && m.pid) t.pid = m.pid;
+  return t;
+});
 const ringkas = () => JSON.stringify({
   order: S.classes.map(c => c.id),
   classes: S.classes.map(c => {
@@ -78,8 +85,18 @@ const ringkas = () => JSON.stringify({
     const tx = c.tx || [], ti = tx.filter(x => x.t === "in"), to = tx.filter(x => x.t === "out");
     o.mi = ti.reduce((a, x) => a + (x.n || 0), 0); o.ni = ti.length;
     o.mo = to.reduce((a, x) => a + (x.n || 0), 0); o.no = to.length;
+    o.tx = txPublik(c);
     return o;
   })
+});
+/* kelas hanya-baca dari ringkasan */
+const roKelas = x => ({
+  ...x,
+  members: (x.tx || []).filter(t => t.m).map(t => ({ id: t.m, pid: t.pid, name: t.pid || "", w: 0 })),
+  tx: x.tx || [], ro: true,
+  sumN: x.n || 0, sumSaldo: x.saldo || 0,
+  sumIn: x.mi || 0, sumOut: x.mo || 0,
+  cntIn: x.ni || 0, cntOut: x.no || 0
 });
 const fixW = c => c.members.forEach(m => {
   m.w = c.tx.filter(x => x.m === m.id).reduce((a, x) => a + (x.w || 0), 0);
@@ -146,12 +163,7 @@ async function pullPublic() {
   if (!rs.exists()) return;
   const r = JSON.parse(rs.data().json);
   const order = r.order || [];
-  const cls = (r.classes || []).map(x => ({
-    ...x, members: [], tx: [], ro: true,
-    sumN: x.n || 0, sumSaldo: x.saldo || 0,
-    sumIn: x.mi || 0, sumOut: x.mo || 0,
-    cntIn: x.ni || 0, cntOut: x.no || 0
-  }));
+  const cls = (r.classes || []).map(roKelas);
   cls.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   S = { ...S, cur: null, classes: cls };
   saveLocal(); applyTheme();
@@ -198,10 +210,7 @@ async function pull() {
       if (rs.exists()) {
         const r = JSON.parse(rs.data().json);
         order = r.order || [];
-        const others = (r.classes || []).filter(x => x.id !== mine).map(x => ({
-          ...x, members: [], tx: [], ro: true, sumN: x.n || 0, sumSaldo: x.saldo || 0,
-          sumIn: x.mi || 0, sumOut: x.mo || 0, cntIn: x.ni || 0, cntOut: x.no || 0
-        }));
+        const others = (r.classes || []).filter(x => x.id !== mine).map(roKelas);
         all = all.concat(others);
         all.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       }
