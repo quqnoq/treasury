@@ -26,10 +26,15 @@ function isi(kartu){
 }
 
 function pasang(){
-  /* "A1 P" di tabel kelas ditampilkan sebagai "A1 Pagi" */
+  /* "P" ditampilkan "Pagi", "M" ditampilkan "Malam" */
   document.querySelectorAll('#app .kt td.tl').forEach(td=>{
     const t=td.firstChild;
-    if(t&&t.nodeType===3&&/ P$/.test(t.textContent))t.textContent=t.textContent.replace(/ P$/,' Pagi');
+    if(t&&t.nodeType===3){
+      const baru=t.textContent
+        .replace(/ P(?=\s*(🔒|$))/,' Pagi')
+        .replace(/ M(?=\s*(🔒|$))/,' Malam');
+      if(baru!==t.textContent)t.textContent=baru;
+    }
   });
   const cm=document.getElementById('cm');if(!cm)return;
   const cn=document.getElementById('cn'),kunci=cn.value+'|'+cm.value;
