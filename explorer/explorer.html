@@ -120,7 +120,7 @@ h1{font-size:24px}
   function load() {
     return Promise.all([get('../data/classes.csv'), get('../data/id_publik.csv'), get('../data/ledger.csv')]).then(function (a) {
       D.classes = a[0].map(function (x) { return { group: x.group, name: normK(x.class) }; }).filter(function (x) { return x.name; });
-      D.ids = a[1].map(function (x) { return String(x.id || '').toUpperCase(); }).filter(Boolean);
+      D.ids = a[1].map(function (x) { return String(x.pid || x.id || '').toUpperCase(); }).filter(Boolean);
       D.tx = a[2].map(function (x, i) {
         var tp = String(x.type || '').toLowerCase();
         var isIn = tp === 'in' || tp === 'masuk';
