@@ -1,4 +1,4 @@
-const CACHE = "treasury-v37";
+const CACHE = "treasury-v38";
 
 self.addEventListener("install", e => {
   self.skipWaiting();
