@@ -219,13 +219,18 @@ function hero(){
 }
 /* Tema awal: terang. Pilihan Otomatis/Terang/Gelap tetap sama. */
 if(!S.theme){S.theme='light';try{applyTheme()}catch(e){}}
-/* Pilihan warna: biru (bawaan) atau oranye, lewat atribut data-warna di <html> */
+/* Warna ikut tema (satu paket): Terang = biru, Gelap = oranye.
+   Otomatis mengikuti HP: terang jadi biru, gelap jadi oranye.
+   Oranye dengan latar terang tidak bisa dipilih. */
+const gelapOS=()=>{try{return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}catch(e){return false}};
+const gelap=()=>{const t=S.theme||'light';return t==='dark'||(t==='auto'&&gelapOS())};
 function aw(){
   const r=document.documentElement;
-  if(S.warna==='oranye')r.setAttribute('data-warna','oranye');else r.removeAttribute('data-warna');
+  if(gelap())r.setAttribute('data-warna','oranye');else r.removeAttribute('data-warna');
   try{const h=getComputedStyle(r).getPropertyValue('--hd').trim(),m=document.querySelector('meta[name="theme-color"]');if(m&&h)m.setAttribute('content',h)}catch(e){}
 }
 try{aw()}catch(e){}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{setTimeout(()=>{try{aw()}catch(e){}},60)})}catch(e){}
 function mig(){S.classes.forEach(k=>{if(k.p)return;const m=/^(\S+) SEM(\d+) (.+)$/.exec(k.name||'');if(m){k.p=m[1];k.sem=+m[2];k.kl=m[3]}else{k.p=k.name;k.sem=1;k.kl='A1 S';k.name=kode(k.p,1,'A1 S')}})}
 /* ===== Pencarian Beranda ===== */
 const pub=(k,x)=>{const mb=k.members.find(m=>m.id===x.m);return x.t==='out'||!mb?String(x.note||''):'Iuran '+(mb.pid||'mahasiswa')+(x.w?' ('+x.w+' mgg)':'')};
@@ -461,8 +466,7 @@ function menu(){
   const lg=!!window.cloudRole,stt=/^(Tersimpan|Gagal)/.test(window.cloudStatus||'')?window.cloudStatus:'';
   const en=S.lang==='en';
   const tr=(id,enText)=>en?enText:id;
-  const wr=S.warna==='oranye'?'oranye':'biru';
-  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">'+tr('Beranda','Home')+'</button><button data-m="page" data-u="info/cara-bayar.html">'+tr('Cara bayar','How to pay')+'</button><button data-m="page" data-u="info/voting.html">Voting</button><button data-m="page" data-u="info/keamanan.html">'+tr('Keamanan dan verifikasi','Security and verification')+'</button><button data-m="page" data-u="info/privasi.html">'+tr('Privasi','Privacy')+'</button><button data-m="page" data-u="info/layanan.html">'+tr('Ketentuan layanan','Terms of service')+'</button><button data-m="page" data-u="info/tentang.html">'+tr('Tentang','About')+'</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">'+tr('Akun bendahara','Treasurer accounts')+'</button>':'')+'<div class="hml">'+tr('Bahasa','Language')+'</div><div class="hmt"><button class="'+(!en?'on':'')+'" data-m="lang" data-v="id">Indonesia</button><button class="'+(en?'on':'')+'" data-m="lang" data-v="en">English</button></div><div class="hml">'+tr('Tema','Theme')+'</div><div class="hmt">'+[['auto','Otomatis','Automatic'],['light','Terang','Light'],['dark','Gelap','Dark']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div><div class="hml">'+tr('Warna','Color')+'</div><div class="hmt">'+[['biru','Biru','Blue'],['oranye','Oranye','Orange']].map(t=>'<button data-m="wr" data-v="'+t[0]+'" class="'+(wr===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?tr('Keluar','Logout'):tr('Masuk admin','Admin login'))+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
+  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">'+tr('Beranda','Home')+'</button><button data-m="page" data-u="info/cara-bayar.html">'+tr('Cara bayar','How to pay')+'</button><button data-m="page" data-u="info/voting.html">Voting</button><button data-m="page" data-u="info/keamanan.html">'+tr('Keamanan dan verifikasi','Security and verification')+'</button><button data-m="page" data-u="info/privasi.html">'+tr('Privasi','Privacy')+'</button><button data-m="page" data-u="info/layanan.html">'+tr('Ketentuan layanan','Terms of service')+'</button><button data-m="page" data-u="info/tentang.html">'+tr('Tentang','About')+'</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">'+tr('Akun bendahara','Treasurer accounts')+'</button>':'')+'<div class="hml">'+tr('Bahasa','Language')+'</div><div class="hmt"><button class="'+(!en?'on':'')+'" data-m="lang" data-v="id">Indonesia</button><button class="'+(en?'on':'')+'" data-m="lang" data-v="en">English</button></div><div class="hml">'+tr('Tema','Theme')+'</div><div class="hmt">'+[['auto','Otomatis','Automatic'],['light','Terang','Light'],['dark','Gelap','Dark']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?tr('Keluar','Logout'):tr('Masuk admin','Admin login'))+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
   document.body.appendChild(o);
   o.addEventListener('click',e=>{
     const b=e.target.closest('[data-m]');
@@ -472,7 +476,6 @@ function menu(){
     else if(m==='lang'){S.lang=b.dataset.v==='en'?'en':'id';save();if(window.TreasuryI18n)TreasuryI18n.setLanguage(S.lang);applyTheme();render()}
     else if(m==='home'){const x=document.querySelector('#app .brand');if(x)x.click()}
     else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();aw();render()}
-    else if(m==='wr'){S.warna=b.dataset.v==='oranye'?'oranye':'biru';save();aw();render()}
     else if(m==='mgr'&&mg)mg.click();
     else if(m==='cloud'&&cb)cb.click();
   });
