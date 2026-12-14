@@ -219,6 +219,13 @@ function hero(){
 }
 /* Tema awal: terang. Pilihan Otomatis/Terang/Gelap tetap sama. */
 if(!S.theme){S.theme='light';try{applyTheme()}catch(e){}}
+/* Pilihan warna: biru (bawaan) atau oranye, lewat atribut data-warna di <html> */
+function aw(){
+  const r=document.documentElement;
+  if(S.warna==='oranye')r.setAttribute('data-warna','oranye');else r.removeAttribute('data-warna');
+  try{const h=getComputedStyle(r).getPropertyValue('--hd').trim(),m=document.querySelector('meta[name="theme-color"]');if(m&&h)m.setAttribute('content',h)}catch(e){}
+}
+try{aw()}catch(e){}
 function mig(){S.classes.forEach(k=>{if(k.p)return;const m=/^(\S+) SEM(\d+) (.+)$/.exec(k.name||'');if(m){k.p=m[1];k.sem=+m[2];k.kl=m[3]}else{k.p=k.name;k.sem=1;k.kl='A1 S';k.name=kode(k.p,1,'A1 S')}})}
 /* ===== Pencarian Beranda ===== */
 const pub=(k,x)=>{const mb=k.members.find(m=>m.id===x.m);return x.t==='out'||!mb?String(x.note||''):'Iuran '+(mb.pid||'mahasiswa')+(x.w?' ('+x.w+' mgg)':'')};
@@ -304,12 +311,12 @@ sty.textContent='.brand{cursor:pointer}'
 +'.hmp{position:absolute;top:60px;right:12px;width:min(260px,calc(100vw - 24px));background:var(--sf,#fff);color:var(--ink,#111);border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-height:calc(100vh - 80px);overflow-y:auto}'
 +'.hmp button{display:block;width:100%;text-align:left;background:transparent;border:0;color:inherit;padding:12px;border-radius:10px;font-size:15px}'
 /* aksen: hover item menu */
-+'.hmp button:hover{color:var(--ac,#ff6600)}'
++'.hmp button:hover{color:var(--at,var(--ac))}'
 +'.hml{font-size:12px;opacity:.6;padding:8px 12px 0}'
 +'.hmt{display:flex;gap:6px;padding:4px 6px 8px}'
 +'.hmt button{text-align:center;padding:8px 4px;font-size:13px;border:1px solid rgba(128,128,128,.35)}'
 /* aksen: tombol tema/bahasa aktif (dulu #2970ff) */
-+'.hmt button.on{background:var(--ac,#ff6600);color:var(--on-ac,#fff);border-color:var(--ac,#ff6600)}'
++'.hmt button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}'
 +'#psr{position:fixed;inset:0;z-index:60;overflow:auto;-webkit-overflow-scrolling:touch}'
 +'.srb{position:sticky;top:0;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.1);z-index:2}'
 +'.srf{display:flex;align-items:center;gap:10px;background:#fff;border:0;border-radius:12px;padding:8px 12px;color:#5b6486}'
@@ -320,7 +327,7 @@ sty.textContent='.brand{cursor:pointer}'
 +'.srh{font-size:14px;opacity:.65;padding:12px 4px}'
 +'.srr{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(128,128,128,.25);cursor:pointer}'
 /* aksen: hover hasil pencarian */
-+'.srr:hover .nm{color:var(--ac-t,var(--ac,#ff6600))}'
++'.srr:hover .nm{color:var(--at,var(--ac))}'
 +'.srr .grow{flex:1;min-width:0}'
 +'.srv{text-align:right}'
 +'.srk{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.3px;padding:2px 8px;border-radius:6px}'
@@ -390,8 +397,8 @@ sty.textContent='.brand{cursor:pointer}'
 +'body.kh .hbar,body.kh .hbar select,body.kh .pgb{font-size:13px}'
 +'.kt .tl{white-space:normal;min-width:120px}'
 +'body.kh #alur .ht td.tl{color:var(--ink)}'
-/* aksen: kolom ID; pakai --ac-t (aksen lebih gelap untuk teks) bila ada */
-+'body.kh #alur .ht tr.ptr td:nth-child(2){color:var(--ac-t,var(--ac,#ff6600))}'
+/* aksen: kolom ID; pakai --at (aksen untuk teks) bila ada */
++'body.kh #alur .ht tr.ptr td:nth-child(2){color:var(--at,var(--ac))}'
 +'@media(max-width:479px){body.kh #alur .ht th:last-child,body.kh #alur .ht td:last-child{display:none}}'
 +'.kt tr.lk .tl{color:var(--ink)}'
 +'.kadd{margin-top:10px}'
@@ -454,7 +461,8 @@ function menu(){
   const lg=!!window.cloudRole,stt=/^(Tersimpan|Gagal)/.test(window.cloudStatus||'')?window.cloudStatus:'';
   const en=S.lang==='en';
   const tr=(id,enText)=>en?enText:id;
-  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">'+tr('Beranda','Home')+'</button><button data-m="page" data-u="info/cara-bayar.html">'+tr('Cara bayar','How to pay')+'</button><button data-m="page" data-u="info/voting.html">Voting</button><button data-m="page" data-u="info/keamanan.html">'+tr('Keamanan dan verifikasi','Security and verification')+'</button><button data-m="page" data-u="info/privasi.html">'+tr('Privasi','Privacy')+'</button><button data-m="page" data-u="info/layanan.html">'+tr('Ketentuan layanan','Terms of service')+'</button><button data-m="page" data-u="info/tentang.html">'+tr('Tentang','About')+'</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">'+tr('Akun bendahara','Treasurer accounts')+'</button>':'')+'<div class="hml">'+tr('Bahasa','Language')+'</div><div class="hmt"><button class="'+(!en?'on':'')+'" data-m="lang" data-v="id">Indonesia</button><button class="'+(en?'on':'')+'" data-m="lang" data-v="en">English</button></div><div class="hml">'+tr('Tema','Theme')+'</div><div class="hmt">'+[['auto','Otomatis','Automatic'],['light','Terang','Light'],['dark','Gelap','Dark']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?tr('Keluar','Logout'):tr('Masuk admin','Admin login'))+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
+  const wr=S.warna==='oranye'?'oranye':'biru';
+  o.innerHTML='<div class="hmb"></div><div class="hmp"><button data-m="home">'+tr('Beranda','Home')+'</button><button data-m="page" data-u="info/cara-bayar.html">'+tr('Cara bayar','How to pay')+'</button><button data-m="page" data-u="info/voting.html">Voting</button><button data-m="page" data-u="info/keamanan.html">'+tr('Keamanan dan verifikasi','Security and verification')+'</button><button data-m="page" data-u="info/privasi.html">'+tr('Privasi','Privacy')+'</button><button data-m="page" data-u="info/layanan.html">'+tr('Ketentuan layanan','Terms of service')+'</button><button data-m="page" data-u="info/tentang.html">'+tr('Tentang','About')+'</button>'+(window.cloudRole==='dev'&&mg?'<button data-m="mgr">'+tr('Akun bendahara','Treasurer accounts')+'</button>':'')+'<div class="hml">'+tr('Bahasa','Language')+'</div><div class="hmt"><button class="'+(!en?'on':'')+'" data-m="lang" data-v="id">Indonesia</button><button class="'+(en?'on':'')+'" data-m="lang" data-v="en">English</button></div><div class="hml">'+tr('Tema','Theme')+'</div><div class="hmt">'+[['auto','Otomatis','Automatic'],['light','Terang','Light'],['dark','Gelap','Dark']].map(t=>'<button data-m="th" data-v="'+t[0]+'" class="'+(th===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div><div class="hml">'+tr('Warna','Color')+'</div><div class="hmt">'+[['biru','Biru','Blue'],['oranye','Oranye','Orange']].map(t=>'<button data-m="wr" data-v="'+t[0]+'" class="'+(wr===t[0]?'on':'')+'">'+tr(t[1],t[2])+'</button>').join('')+'</div>'+(cb?'<button data-m="cloud">'+(lg?tr('Keluar','Logout'):tr('Masuk admin','Admin login'))+'</button>'+(lg&&stt?'<div class="hml" style="padding-top:0">'+esc(stt)+'</div>':''):'')+'</div>';
   document.body.appendChild(o);
   o.addEventListener('click',e=>{
     const b=e.target.closest('[data-m]');
@@ -463,7 +471,8 @@ function menu(){
     if(m==='page'){location.href=b.dataset.u}
     else if(m==='lang'){S.lang=b.dataset.v==='en'?'en':'id';save();if(window.TreasuryI18n)TreasuryI18n.setLanguage(S.lang);applyTheme();render()}
     else if(m==='home'){const x=document.querySelector('#app .brand');if(x)x.click()}
-    else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();render()}
+    else if(m==='th'){S.theme=b.dataset.v;applyTheme();save();aw();render()}
+    else if(m==='wr'){S.warna=b.dataset.v==='oranye'?'oranye':'biru';save();aw();render()}
     else if(m==='mgr'&&mg)mg.click();
     else if(m==='cloud'&&cb)cb.click();
   });
@@ -485,7 +494,7 @@ function post2(){
   dcInit(c.tx.slice().sort((a,b)=>new Date(a.d)-new Date(b.d)));
 }
 const _r=render;
-render=async function(){mig();await _r.apply(this,arguments);try{const kh=!!document.querySelector('#app .tiles');document.body.classList.toggle('kh',kh);document.getElementById('app').classList.toggle('kw',kh)}catch(e){}try{post()}catch(e){console.error(e)}try{post2()}catch(e){console.error(e)}try{bar()}catch(e){console.error(e)}try{if(sopen)rs()}catch(e){console.error(e)}
+render=async function(){mig();try{aw()}catch(e){}await _r.apply(this,arguments);try{const kh=!!document.querySelector('#app .tiles');document.body.classList.toggle('kh',kh);document.getElementById('app').classList.toggle('kw',kh)}catch(e){}try{post()}catch(e){console.error(e)}try{post2()}catch(e){console.error(e)}try{bar()}catch(e){console.error(e)}try{if(sopen)rs()}catch(e){console.error(e)}
   if(!document.getElementById('dcw')&&cz.fs){cz.fs=false;document.body.style.overflow=''}};
 render();
 })();
