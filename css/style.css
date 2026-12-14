@@ -106,9 +106,8 @@ button.bk2{background:none;color:var(--ac);padding:6px 2px;font-size:13px;font-w
 .tiles.lvl-p .tile .nm{font-size:8px;line-height:1.15;min-height:2.3em;display:flex;align-items:center;justify-content:center;text-align:center}
 .tiles.lvl-p .tile .mu{font-size:9px;letter-spacing:-.01em}
 
-/* ===== Pilihan warna tambahan: oranye (aktif jika <html data-warna="oranye">) ===== */
-:root[data-warna="oranye"]{--bg:#F4F4F4;--sf:#fff;--ink:#1F1F1F;--mu:#6B6B6B;--hd:#4C4C4C;--hx:#fff;--hm:#C9C9C9;--ac:#FF6600;--acx:#1A1A1A;--at:#B84700;--ok:#0f9d70;--bad:#D32F2F;--bw:#FDECEC;--ln:#E0E0E0}
-@media (prefers-color-scheme:dark){:root[data-warna="oranye"]:not([data-theme="light"]){--bg:#1A1A1A;--sf:#262626;--ink:#EDEDED;--mu:#9A9A9A;--hd:#121212;--at:#FF8A3D;--ok:#2ED8A3;--bad:#FF6B6B;--bw:#3A1F22;--ln:#3A3A3A}}
-:root[data-warna="oranye"][data-theme="dark"]{--bg:#1A1A1A;--sf:#262626;--ink:#EDEDED;--mu:#9A9A9A;--hd:#121212;--at:#FF8A3D;--ok:#2ED8A3;--bad:#FF6B6B;--bw:#3A1F22;--ln:#3A3A3A}
-:root[data-warna="oranye"] .bk,:root[data-warna="oranye"] .ht .tl,:root[data-warna="oranye"] .ht .ct,:root[data-warna="oranye"] .kv a,:root[data-warna="oranye"] button.bk2,:root[data-warna="oranye"] .nav button.on{color:var(--at)}
+/* ===== Oranye: hanya aktif saat tema gelap (<html data-warna="oranye">) ===== */
+@media (prefers-color-scheme:dark){:root[data-warna="oranye"]:not([data-theme="light"]){--bg:#1A1A1A;--sf:#262626;--ink:#EDEDED;--mu:#9A9A9A;--hd:#4C4C4C;--hx:#fff;--hm:#C9C9C9;--ac:#FF6600;--acx:#1A1A1A;--at:#FF8A3D;--ok:#2ED8A3;--bad:#FF6B6B;--bw:#3A1F22;--ln:#3A3A3A}}
+:root[data-warna="oranye"][data-theme="dark"]{--bg:#1A1A1A;--sf:#262626;--ink:#EDEDED;--mu:#9A9A9A;--hd:#4C4C4C;--hx:#fff;--hm:#C9C9C9;--ac:#FF6600;--acx:#1A1A1A;--at:#FF8A3D;--ok:#2ED8A3;--bad:#FF6B6B;--bw:#3A1F22;--ln:#3A3A3A}
+:root[data-warna="oranye"] .bk,:root[data-warna="oranye"] .ht .tl,:root[data-warna="oranye"] .ht .ct,:root[data-warna="oranye"] .kv a,:root[data-warna="oranye"] button.bk2,:root[data-warna="oranye"] .nav button.on{color:var(--at,var(--ac))}
 :root[data-warna="oranye"] .ov{background:rgba(0,0,0,.6)}
