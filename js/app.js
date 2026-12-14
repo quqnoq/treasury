@@ -3,7 +3,7 @@ try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.classes))S={classes:[],cur:null};S.cur=null;S.classes.forEach(k=>{k.name=String(k.name||'').toUpperCase()});if(!S.classes.length&&!S.seeded){S.seeded=1;S.classes.push({id:'si1',name:'SISTEM INFORMASI',tarif:5000,pen:'',start:'2026-09',members:[],tx:[]})}
 window.S=S;
 let view='pick',admin=false,login=false,tab='home',det=null,armed=null,sel=null,msg='',mhs=null,q='',per=1,win=0,DL=null,zoom='all';
-const applyTheme=()=>{const t=S.theme||'light',r=document.documentElement;if(t==='dark'||t==='light')r.dataset.theme=t;else delete r.dataset.theme;if(S.warna==='oranye')r.dataset.warna='oranye';else delete r.dataset.warna};applyTheme();
+const applyTheme=()=>{const t=S.theme||'light',r=document.documentElement;if(t==='dark'||t==='light')r.dataset.theme=t;else delete r.dataset.theme;if(S.warna==='oranye'||S.warna==='bara')r.dataset.warna=S.warna;else delete r.dataset.warna};applyTheme();
 try{window.claude&&claude.use&&claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){msg='Penyimpanan penuh atau diblokir.'}};
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -203,7 +203,7 @@ async function render(){
         <div class="card"><div class="nm">Pengaturan kelas</div><div class="mu" style="margin-top:8px">Nama kelas</div><input id="sn" value="${esc(c.name)}" style="text-transform:uppercase"><div class="mu">Iuran per minggu</div><input id="st" type="number" value="${c.tarif}"><div class="mu">Nama penerima QRIS resmi</div><input id="sp" value="${esc(c.pen||'')}"><div class="mu">Bulan mulai</div><input id="ss" type="month" value="${esc(c.start||'2026-09')}"><button class="full" data-act="setsave" style="margin-top:6px">Simpan pengaturan</button></div>
         <div class="card"><div class="nm">QRIS kelas</div><div class="mu">Unggah gambar QRIS bendahara kelas ini (maks 1 MB). Disimpan dengan hash SHA-256.</div><input id="qf" type="file" accept="image/*">${await qrisHtml(c)}</div>
         <div class="card"><div class="nm">Tema</div><div class="seg">${[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(t=>`<button class="${(S.theme||'light')===t[0]?'':'g'}" data-act="theme" data-id="${t[0]}">${t[1]}</button>`).join('')}</div></div>
-        <div class="card"><div class="nm">Warna</div><div class="seg" style="grid-template-columns:repeat(2,1fr)">${[['biru','Biru'],['oranye','Oranye']].map(t=>`<button class="${(S.warna||'biru')===t[0]?'':'g'}" data-act="warna" data-id="${t[0]}">${t[1]}</button>`).join('')}</div></div>
+        <div class="card"><div class="nm">Warna</div><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['biru','Biru'],['oranye','Oranye'],['bara','Bara']].map(t=>`<button class="${(S.warna||'biru')===t[0]?'':'g'}" data-act="warna" data-id="${t[0]}">${t[1]}</button>`).join('')}</div></div>
         <div class="card"><div class="nm">Keamanan dan backup</div><div class="row" style="margin-top:8px"><button class="g" data-act="verify" style="flex:1">Periksa rantai blok</button><button class="g" data-act="backup" style="flex:1">Unduh backup</button></div></div>`;
       }
     }
